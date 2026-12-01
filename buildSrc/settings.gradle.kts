@@ -5,6 +5,13 @@ import java.util.*
  * Copyright 2017-2024 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license.
  */
 
+pluginManagement {
+    repositories {
+        maven("https://cache-redirector.jetbrains.com/repo.maven.apache.org/maven2")
+        maven("https://cache-redirector.jetbrains.com/plugins.gradle.org/m2")
+    }
+}
+
 dependencyResolutionManagement {
     versionCatalogs {
         create("libs") {
