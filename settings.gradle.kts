@@ -27,10 +27,10 @@ pluginManagement {
         // kotlin-dev with space redirector
         maven("https://redirector.kotlinlang.org/maven/dev")
 
-        // gradlePluginPortal() with cache redirector
-        maven("https://cache-redirector.jetbrains.com/plugins.gradle.org/m2")
         // mavenCentral() with cache redirector
         maven("https://cache-redirector.jetbrains.com/repo.maven.apache.org/maven2")
+        // gradlePluginPortal() with cache redirector
+        maven("https://cache-redirector.jetbrains.com/plugins.gradle.org/m2")
         mavenLocal()
     }
 }

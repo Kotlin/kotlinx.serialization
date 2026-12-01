@@ -20,7 +20,7 @@ plugins {
 }
 
 repositories {
-    mavenCentral()
+    maven("https://cache-redirector.jetbrains.com/repo.maven.apache.org/maven2")
     maven("https://redirector.kotlinlang.org/maven/dev")
 }
 
@@ -52,7 +52,7 @@ allprojects {
         }
     }
     repositories {
-        mavenCentral()
+        maven("https://cache-redirector.jetbrains.com/repo.maven.apache.org/maven2")
         maven("https://redirector.kotlinlang.org/maven/dev")
     }
 }
