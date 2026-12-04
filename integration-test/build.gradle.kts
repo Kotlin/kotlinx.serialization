@@ -40,6 +40,7 @@ kotlin {
             moduleKind = JsModuleKind.MODULE_UMD
         }
     }
+    @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         nodejs()
     }
