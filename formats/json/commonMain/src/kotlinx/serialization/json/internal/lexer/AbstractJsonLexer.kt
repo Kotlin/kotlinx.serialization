@@ -8,7 +8,6 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.JsonConfiguration
 import kotlinx.serialization.json.internal.CharMappings.CHAR_TO_TOKEN
 import kotlinx.serialization.json.internal.CharMappings.ESCAPE_2_CHAR
-import kotlin.js.*
 import kotlin.jvm.*
 import kotlin.math.*
 
@@ -372,7 +371,6 @@ internal abstract class AbstractJsonLexer(internal val configuration: JsonConfig
         return consumeKeyString()
     }
 
-    @JsName("consumeString2") // WA for JS issue
     protected fun consumeString(source: CharSequence, startPosition: Int, current: Int): String {
         var currentPosition = current
         var lastPosition = startPosition
@@ -731,7 +729,6 @@ internal abstract class AbstractJsonLexer(internal val configuration: JsonConfig
         return result
     }
 
-    @JsName("consumeBoolean2") // WA for JS issue
     private fun consumeBoolean(start: Int): Boolean {
         /*
          * In ASCII representation, upper and lower case letters are different
