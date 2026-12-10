@@ -38,9 +38,6 @@ so do familiarize yourself with the following guidelines.
   * Documentation in markdown files can be updated directly in the `master` branch, 
     unless the documentation is in the source code, and the patch changes line numbers.
 * If you fix documentation:
-  * After fixing/changing code examples in the [`docs`](docs) folder or updating any references in the markdown files
-    run the [Knit tool](#running-the-knit-tool) and commit the resulting changes as well. 
-    Your changes will not pass the tests otherwise.
   * If you plan extensive rewrites/additions to the docs, then please [contact the maintainers](#contacting-maintainers)
     to coordinate the work in advance.    
 * If you make any code changes:
@@ -74,12 +71,6 @@ so do familiarize yourself with the following guidelines.
 ## Building
 
 You can find all the instructions [here](docs/building.md)
-
-### Running the Knit tool
-
-* Use [Knit](https://github.com/Kotlin/kotlinx-knit/blob/master/README.md) for updates to documentation:
-  * Run `./gradlew knit` to update example files, links, tables of content.
-  * Commit updated documents and examples together with other changes.
 
 ### Updating the public API dump
 
