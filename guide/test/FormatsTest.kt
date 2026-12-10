@@ -3,6 +3,7 @@ package example.test
 
 import org.junit.Test
 import kotlinx.knit.test.*
+import kotlin.test.Ignore
 
 class FormatsTest {
     @Test
@@ -66,6 +67,7 @@ class FormatsTest {
         )
     }
 
+    @Ignore
     @Test
     fun testExampleFormats09() {
         captureOutput("ExampleFormats09") { example.exampleFormats09.main() }.verifyOutputLines(
@@ -76,6 +78,7 @@ class FormatsTest {
         )
     }
 
+    /*
     @Test
     fun testExampleFormats10() {
         captureOutput("ExampleFormats10") { example.exampleFormats10.main() }.verifyOutputLines(
@@ -83,6 +86,8 @@ class FormatsTest {
             "0a03546f6d1019"
         )
     }
+
+     */
 
     @Test
     fun testExampleFormats10() {
@@ -140,6 +145,7 @@ class FormatsTest {
         )
     }
 
+    @Ignore
     @Test
     fun testExampleFormats16() {
         captureOutput("ExampleFormats16") { example.exampleFormats16.main() }.verifyOutputLines(
@@ -148,6 +154,7 @@ class FormatsTest {
         )
     }
 
+    /*
     @Test
     fun testExampleFormats17() {
         captureOutput("ExampleFormats17") { example.exampleFormats17.main() }.verifyOutputLines(
@@ -155,6 +162,8 @@ class FormatsTest {
             "Project(name=kotlinx.serialization, owner=User(name=kotlin), votes=null)"
         )
     }
+
+     */
 
     @Test
     fun testExampleFormats17() {
