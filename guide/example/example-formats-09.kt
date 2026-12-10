@@ -4,12 +4,18 @@ package example.exampleFormats09
 import kotlinx.serialization.*
 import kotlinx.serialization.protobuf.*
 
-// The outer class
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Data(
     @ProtoNumber(1) val name: String,
-    @ProtoOneOf val phone: IPhoneType?,
+    val unknownFields: ProtoUnknownFieldHolder = ProtoUnknownFieldHolder.Empty
+)
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class NewData(
+    @ProtoNumber(1) val name: String,
+    @ProtoNumber(2) val age: Int,
 )
 
 // The oneof interface
@@ -25,12 +31,11 @@ data class Data(
 
 @OptIn(ExperimentalSerializationApi::class)
 fun main() {
-  val dataTom = Data("Tom", HomePhone("123"))
-  val stringTom = ProtoBuf.encodeToHexString(dataTom)
-  val dataJerry = Data("Jerry", WorkPhone("789"))
-  val stringJerry = ProtoBuf.encodeToHexString(dataJerry)
-  println(stringTom)
-  println(stringJerry)
-  println(ProtoBuf.decodeFromHexString<Data>(stringTom))
-  println(ProtoBuf.decodeFromHexString<Data>(stringJerry))
+  val dataFromNewBinary = NewData("Tom", 25)
+  val hexString = ProtoBuf.encodeToHexString(dataFromNewBinary)
+  val dataInOldBinary = ProtoBuf.decodeFromHexString<Data>(hexString)
+  val hexOfOldData = ProtoBuf.encodeToHexString(dataInOldBinary)
+  println(hexOfOldData)
+  println(hexString)
+  assert(hexOfOldData == hexString)
 }

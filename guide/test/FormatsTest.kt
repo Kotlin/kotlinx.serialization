@@ -79,6 +79,14 @@ class FormatsTest {
     @Test
     fun testExampleFormats10() {
         captureOutput("ExampleFormats10") { example.exampleFormats10.main() }.verifyOutputLines(
+            "0a03546f6d1019",
+            "0a03546f6d1019"
+        )
+    }
+
+    @Test
+    fun testExampleFormats10() {
+        captureOutput("ExampleFormats10") { example.exampleFormats10.main() }.verifyOutputLines(
             "syntax = \"proto2\";",
             "",
             "",
@@ -135,6 +143,14 @@ class FormatsTest {
     @Test
     fun testExampleFormats16() {
         captureOutput("ExampleFormats16") { example.exampleFormats16.main() }.verifyOutputLines(
+            "[kotlinx.serialization, 2, kotlin, jetbrains, 9000]",
+            "Project(name=kotlinx.serialization, owners=[User(name=kotlin), User(name=jetbrains)], votes=9000)"
+        )
+    }
+
+    @Test
+    fun testExampleFormats17() {
+        captureOutput("ExampleFormats17") { example.exampleFormats17.main() }.verifyOutputLines(
             "[kotlinx.serialization, !!, kotlin, NULL]",
             "Project(name=kotlinx.serialization, owner=User(name=kotlin), votes=null)"
         )

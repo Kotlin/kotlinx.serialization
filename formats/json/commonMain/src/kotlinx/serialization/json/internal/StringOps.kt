@@ -6,7 +6,7 @@ package kotlinx.serialization.json.internal
 
 import kotlin.native.concurrent.*
 
-private fun toHexChar(i: Int) : Char {
+private fun toHexChar(i: Int): Char {
     val d = i and 0xf
     return if (d < 10) (d + '0'.code).toChar()
     else (d - 10 + 'a'.code).toChar()
@@ -30,7 +30,11 @@ public val ESCAPE_STRINGS: Array<String?> = arrayOfNulls<String>(93).apply {
     this[0x0c] = "\\f"
 }
 
-internal val ESCAPE_MARKERS: ByteArray = ByteArray(93).apply {
+internal fun isCodePointRequiringEscapeSequence(charCode: Int): Boolean =
+    charCode <= 0x1f || charCode == 0x22 || charCode == 0x5c
+
+// Note: it is 128 so Hotspot successfully eliminates all range checks
+internal val ESCAPE_MARKERS: ByteArray = ByteArray(128).apply {
     for (c in 0..0x1f) {
         this[c] = 1.toByte()
     }
@@ -46,7 +50,7 @@ internal val ESCAPE_MARKERS: ByteArray = ByteArray(93).apply {
 internal fun StringBuilder.printQuoted(value: String) {
     append(STRING)
     var lastPos = 0
-    for (i in value.indices) {
+    for (i in 0..<value.length) {
         val c = value[i].code
         if (c < ESCAPE_STRINGS.size && ESCAPE_STRINGS[c] != null) {
             append(value, lastPos, i) // flush prev
@@ -55,8 +59,11 @@ internal fun StringBuilder.printQuoted(value: String) {
         }
     }
 
-    if (lastPos != 0) append(value, lastPos, value.length)
-    else append(value)
+    if (lastPos != 0) {
+        append(value, lastPos, value.length)
+    } else {
+        append(value)
+    }
     append(STRING)
 }
 
