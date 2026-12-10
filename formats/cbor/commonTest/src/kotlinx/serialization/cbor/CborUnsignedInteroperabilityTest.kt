@@ -32,6 +32,7 @@ class CborUnsignedInteroperabilityTest {
         assertEquals(ULong.MAX_VALUE, Cbor.decodeFromCborElement<ULong>(CborInteger(ULong.MAX_VALUE)))
     }
 
+    @Ignore // we're keeping compatibility with documents encoded by previous kx-serialization versions for now
     @Test
     fun testLegacySignedEncodingsAreRejectedForUnsignedTypes() {
         // Legacy (incorrect) encodings produced by previous versions, which encoded unsigned Kotlin value classes

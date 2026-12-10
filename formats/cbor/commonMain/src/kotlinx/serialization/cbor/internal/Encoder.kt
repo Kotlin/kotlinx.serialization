@@ -111,17 +111,6 @@ internal sealed class AbstractCborWriter(
     override fun shouldEncodeElementDefault(descriptor: SerialDescriptor, index: Int): Boolean =
         cbor.configuration.encodeDefaults
 
-    override fun encodeInline(descriptor: SerialDescriptor): Encoder {
-        return when (descriptor.serialName) {
-            "kotlin.UByte",
-            "kotlin.UShort",
-            "kotlin.UInt",
-            "kotlin.ULong",
-            -> UnsignedInlineEncoder(this)
-            else -> super.encodeInline(descriptor)
-        }
-    }
-
     protected abstract fun incrementChildren()
 
     override fun encodeString(value: String) {

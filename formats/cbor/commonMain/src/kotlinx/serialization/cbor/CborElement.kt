@@ -171,6 +171,13 @@ public val CborInteger.longOrNull: Long?
         }
     }
 
+@ExperimentalSerializationApi
+internal val CborInteger.longWithOverflow: Long
+    get() {
+        val rawValueSigned = absoluteValue.toLong()
+        return if (isPositive) rawValueSigned else -rawValueSigned
+    }
+
 /**
  * Converts this integer to [Int], throwing if it cannot be represented as [Int].
  */
