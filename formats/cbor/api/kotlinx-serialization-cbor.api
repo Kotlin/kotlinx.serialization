@@ -405,9 +405,6 @@ public final class kotlinx/serialization/cbor/CborUndefined$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public abstract interface annotation class kotlinx/serialization/cbor/DelicateCborApi : java/lang/annotation/Annotation {
-}
-
 public abstract interface annotation class kotlinx/serialization/cbor/KeyTags : java/lang/annotation/Annotation {
 	public abstract fun tags ()[J
 }
@@ -424,6 +421,15 @@ public abstract interface annotation class kotlinx/serialization/cbor/ObjectTags
 public final synthetic class kotlinx/serialization/cbor/ObjectTags$Impl : kotlinx/serialization/cbor/ObjectTags {
 	public synthetic fun <init> ([JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final synthetic fun tags ()[J
+}
+
+public final class kotlinx/serialization/cbor/UnsafeCborByteStringOperations {
+	public static final field INSTANCE Lkotlinx/serialization/cbor/UnsafeCborByteStringOperations;
+	public final fun withCborByteStringBytes (Lkotlinx/serialization/cbor/CborByteString;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public final fun wrapByteArray-SIFponk ([B[J)Lkotlinx/serialization/cbor/CborByteString;
+}
+
+public abstract interface annotation class kotlinx/serialization/cbor/UnsafeCborElementApi : java/lang/annotation/Annotation {
 }
 
 public abstract interface annotation class kotlinx/serialization/cbor/ValueTags : java/lang/annotation/Annotation {

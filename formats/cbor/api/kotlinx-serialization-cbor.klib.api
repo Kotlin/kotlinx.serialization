@@ -21,10 +21,6 @@ open annotation class kotlinx.serialization.cbor/CborObjectAsArray : kotlin/Anno
     constructor <init>() // kotlinx.serialization.cbor/CborObjectAsArray.<init>|<init>(){}[0]
 }
 
-open annotation class kotlinx.serialization.cbor/DelicateCborApi : kotlin/Annotation { // kotlinx.serialization.cbor/DelicateCborApi|null[0]
-    constructor <init>() // kotlinx.serialization.cbor/DelicateCborApi.<init>|<init>(){}[0]
-}
-
 open annotation class kotlinx.serialization.cbor/KeyTags : kotlin/Annotation { // kotlinx.serialization.cbor/KeyTags|null[0]
     constructor <init>(kotlin/ULongArray...) // kotlinx.serialization.cbor/KeyTags.<init>|<init>(kotlin.ULongArray...){}[0]
 
@@ -37,6 +33,10 @@ open annotation class kotlinx.serialization.cbor/ObjectTags : kotlin/Annotation 
 
     final val tags // kotlinx.serialization.cbor/ObjectTags.tags|{}tags[0]
         final fun <get-tags>(): kotlin/ULongArray // kotlinx.serialization.cbor/ObjectTags.tags.<get-tags>|<get-tags>(){}[0]
+}
+
+open annotation class kotlinx.serialization.cbor/UnsafeCborElementApi : kotlin/Annotation { // kotlinx.serialization.cbor/UnsafeCborElementApi|null[0]
+    constructor <init>() // kotlinx.serialization.cbor/UnsafeCborElementApi.<init>|<init>(){}[0]
 }
 
 open annotation class kotlinx.serialization.cbor/ValueTags : kotlin/Annotation { // kotlinx.serialization.cbor/ValueTags|null[0]
@@ -374,6 +374,11 @@ final object kotlinx.serialization.cbor/CborTag { // kotlinx.serialization.cbor/
         final fun <get-STRING_BASE64_URL>(): kotlin/ULong // kotlinx.serialization.cbor/CborTag.STRING_BASE64_URL.<get-STRING_BASE64_URL>|<get-STRING_BASE64_URL>(){}[0]
     final const val URI // kotlinx.serialization.cbor/CborTag.URI|{}URI[0]
         final fun <get-URI>(): kotlin/ULong // kotlinx.serialization.cbor/CborTag.URI.<get-URI>|<get-URI>(){}[0]
+}
+
+final object kotlinx.serialization.cbor/UnsafeCborByteStringOperations { // kotlinx.serialization.cbor/UnsafeCborByteStringOperations|null[0]
+    final fun wrapByteArray(kotlin/ByteArray, kotlin/ULongArray...): kotlinx.serialization.cbor/CborByteString // kotlinx.serialization.cbor/UnsafeCborByteStringOperations.wrapByteArray|wrapByteArray(kotlin.ByteArray;kotlin.ULongArray...){}[0]
+    final inline fun <#A1: kotlin/Any?> withCborByteStringBytes(kotlinx.serialization.cbor/CborByteString, kotlin/Function1<kotlin/ByteArray, #A1>): #A1 // kotlinx.serialization.cbor/UnsafeCborByteStringOperations.withCborByteStringBytes|withCborByteStringBytes(kotlinx.serialization.cbor.CborByteString;kotlin.Function1<kotlin.ByteArray,0:0>){0§<kotlin.Any?>}[0]
 }
 
 final val kotlinx.serialization.cbor/byte // kotlinx.serialization.cbor/byte|@kotlinx.serialization.cbor.CborInteger{}byte[0]

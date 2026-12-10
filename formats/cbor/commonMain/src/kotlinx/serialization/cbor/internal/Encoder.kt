@@ -328,7 +328,7 @@ internal class StructuredCborWriter(cbor: Cbor) : AbstractCborWriter(cbor) {
             )
 
             is Root -> elements.first().also {
-                @OptIn(DelicateCborApi::class)
+                @OptIn(UnsafeCborElementApi::class)
                 it.rawTags += tags
             }
 

@@ -1,7 +1,7 @@
 /*
  * Copyright 2017-2026 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license.
  */
-@file:OptIn(ExperimentalSerializationApi::class, ExperimentalUnsignedTypes::class, DelicateCborApi::class)
+@file:OptIn(ExperimentalSerializationApi::class, ExperimentalUnsignedTypes::class, UnsafeCborElementApi::class)
 
 package kotlinx.serialization.cbor.internal
 

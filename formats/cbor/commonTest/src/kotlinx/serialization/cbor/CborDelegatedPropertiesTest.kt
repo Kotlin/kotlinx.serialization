@@ -61,7 +61,7 @@ class CborDelegatedPropertiesTest {
             keyTags: ULongArray = ulongArrayOf(),
             valueTags: ULongArray = ulongArrayOf(),
         ) {
-            @OptIn(DelicateCborApi::class)
+            @OptIn(UnsafeCborElementApi::class)
             content[CborString(key, *keyTags)] = value.also { it.rawTags += valueTags }
         }
 
@@ -85,7 +85,7 @@ class CborDelegatedPropertiesTest {
                     }
                     content[mappedKey] = value
                 }
-                @OptIn(DelicateCborApi::class)
+                @OptIn(UnsafeCborElementApi::class)
                 return MapBackedPerson(content, backing = CborMap(content, *map.rawTags))
             }
         }
@@ -210,7 +210,7 @@ class CborDelegatedPropertiesTest {
 
                 out[if (label == null) key else CborInteger(label)] = v
             }
-            @OptIn(DelicateCborApi::class)
+            @OptIn(UnsafeCborElementApi::class)
             cborEncoder.encodeCborElement(CborMap(out, *value.backing.rawTags))
         }
 

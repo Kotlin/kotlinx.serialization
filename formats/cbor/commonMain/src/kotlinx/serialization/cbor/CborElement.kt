@@ -1,5 +1,5 @@
 @file:Suppress("unused")
-@file:OptIn(ExperimentalUnsignedTypes::class, DelicateCborApi::class)
+@file:OptIn(ExperimentalUnsignedTypes::class, UnsafeCborElementApi::class)
 
 package kotlinx.serialization.cbor
 
@@ -34,7 +34,7 @@ public sealed class CborElement(
 ) {
 
     @OptIn(ExperimentalUnsignedTypes::class)
-    @DelicateCborApi
+    @UnsafeCborElementApi
     internal var rawTags: ULongArray = tags
 
     /**
@@ -329,15 +329,15 @@ public class CborBoolean(
  */
 @ExperimentalSerializationApi
 @Serializable(with = CborByteStringSerializer::class)
-public class CborByteString(
-    bytes: ByteArray,
-    vararg tags: ULong
+public class CborByteString
+internal constructor (
+    @PublishedApi @UnsafeCborElementApi
+    internal val bytes: ByteArray,
+    disambiguationToken: Any?,
+    vararg tags: ULong,
 ) : CborPrimitive(tags) {
-
-    public constructor(bytes: ByteArray, tags: List<ULong>) : this(bytes, *(tags.toULongArray()))
-
-    @DelicateCborApi
-    public val bytes: ByteArray = bytes
+    public constructor(bytes: ByteArray, vararg tags: ULong) : this(bytes.copyOf(), null, *tags)
+    public constructor(bytes: ByteArray, tags: List<ULong>) : this(bytes.copyOf(), null, *(tags.toULongArray()))
 
     /**
      * Returns a deep copy of this CBOR byte string contents.
@@ -511,7 +511,7 @@ public class CborArray(
 public fun <T : CborElement> T.copy(vararg tags: ULong): T =
     when (this) {
         is CborBoolean -> CborBoolean(value, *tags)
-        is CborByteString -> CborByteString(toByteArray(), *tags)
+        is CborByteString -> CborByteString(bytes, null, *tags)
         is CborFloat -> CborFloat(value, *tags)
         is CborInteger -> CborInteger(absoluteValue, isPositive, *tags)
         is CborNull -> CborNull(*tags)
@@ -676,3 +676,22 @@ public fun CborArray.copy(content: Array<CborElement>, vararg tags: ULong): Cbor
 public fun CborArray.copy(content: Array<CborElement>, tags: List<ULong>): CborArray =
     copy(content, *tags.toULongArray())
 /*END ARRAY*/
+
+@UnsafeCborElementApi
+@ExperimentalSerializationApi
+public object UnsafeCborByteStringOperations {
+    /**
+     * Accesses [byteString]'s bytes without copying them and passes it into [block].
+     * [CborByteString] is immutable and special care should be taken to prevent its backing [ByteArray] modification.
+     */
+    public inline fun <T> withCborByteStringBytes(byteString: CborByteString, block: (ByteArray) -> T): T {
+        return block(byteString.bytes)
+    }
+
+    /**
+     * Creates a new [CborByteString] by wrapping [bytes] without copying it.
+     * Make sure that the wrapped array won't be modified during the lifespan of the returned byte string.
+     */
+    public fun wrapByteArray(bytes: ByteArray, vararg tags: ULong): CborByteString =
+        CborByteString(bytes, null, *tags)
+}

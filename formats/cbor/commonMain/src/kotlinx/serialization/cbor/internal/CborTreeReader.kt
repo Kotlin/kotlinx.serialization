@@ -21,6 +21,7 @@ internal class CborTreeReader(
     /**
      * Reads the next CBOR element from the parser.
      */
+    @OptIn(UnsafeCborElementApi::class)
     fun read(): CborElement {
         // Read any tags before the actual value
         val tags = readTags()
@@ -40,7 +41,7 @@ internal class CborTreeReader(
             }
 
             HEADER_BYTE_STRING -> { // Major type 2: byte string
-                CborByteString(parser.nextByteString(), tags = tags)
+                UnsafeCborByteStringOperations.wrapByteArray(parser.nextByteString(), tags = tags)
             }
 
             HEADER_STRING -> { // Major type 3: text string

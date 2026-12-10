@@ -120,7 +120,7 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
         return if (deserializer is CborSerializer) {
             val collectedTags = parser.processTags(tags) ?: EMPTY_TAGS
             deserializer.deserialize(this).also { value ->
-                @OptIn(DelicateCborApi::class)
+                @OptIn(UnsafeCborElementApi::class)
                 (value as? CborElement)?.rawTags = collectedTags
             }
         } else if ((decodeByteArrayAsByteString || cbor.configuration.alwaysUseByteString)
@@ -824,8 +824,11 @@ internal class StructuredCborParser(internal val element: CborElement, private v
         if (layer.current !is CborByteString) {
             throw CborDecodingException("Expected byte string, got ${layer.current::class.simpleName}")
         }
-        @OptIn(DelicateCborApi::class)
-        return (layer.current as CborByteString).bytes //should be safe not to copy here, right?!
+        // Q: should be safe not to copy here, right?!
+        // A: seems like it's not: one may decode a ByteArray from CborElement,
+        //    it then can be mutated and will break this CborByteString.
+        // TODO: do something about CborByteString and its bytes mutability.
+        return (layer.current as CborByteString).toByteArray()
     }
 
     override fun nextDouble(tags: ULongArray?): Double {
@@ -870,7 +873,7 @@ internal class StructuredCborParser(internal val element: CborElement, private v
         // if we're at a primitive, we only process tags
 
         // Store collected tags for verification
-        @OptIn(DelicateCborApi::class)
+        @OptIn(UnsafeCborElementApi::class)
         val collectedTags = if (layer.current.rawTags.isEmpty()) null else layer.current.rawTags
 
         // Verify tags if needed
