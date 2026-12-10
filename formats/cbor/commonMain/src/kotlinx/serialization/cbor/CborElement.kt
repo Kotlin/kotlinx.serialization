@@ -85,6 +85,13 @@ public class CborInteger(
     vararg tags: ULong
 ) : CborPrimitive(tags) {
     init {
+        checkInvariants(isPositive, absoluteValue)
+    }
+
+    // The function is required only to annotate it with SuppressAnimalSniffer
+    // and suppress animal sniffer's warnings
+    @SuppressAnimalSniffer // Long.compareUnsigned(long, long)
+    private fun checkInvariants(isPositive: Boolean, absoluteValue: ULong) {
         if (!isPositive) require(absoluteValue > 0uL) { "Illegal absolute value $absoluteValue for a negative number." }
     }
 
@@ -99,6 +106,7 @@ public class CborInteger(
         return true
     }
 
+    @SuppressAnimalSniffer // Boolean.hashCode(boolean)
     override fun hashCode(): Int {
         var result = super.hashCode()
         result = 31 * result + absoluteValue.hashCode()
@@ -147,6 +155,7 @@ public val CborInteger.long: Long
 /**
  * Converts this integer to [Long], or returns `null` if it cannot be represented as [Long].
  */
+@get:SuppressAnimalSniffer // Long.compareUnsigned(long, long)
 @ExperimentalSerializationApi
 public val CborInteger.longOrNull: Long?
     get() {
@@ -232,6 +241,7 @@ public class CborFloat(
         return value.equals(other.value)
     }
 
+    @SuppressAnimalSniffer // Double.hashCode(boolean)
     override fun hashCode(): Int = 31 * super.hashCode() + value.hashCode()
 
     override fun toString(): String {
@@ -296,6 +306,7 @@ public class CborBoolean(
         return value == other.value
     }
 
+    @SuppressAnimalSniffer // Boolean.hashCode(boolean)
     override fun hashCode(): Int = 31 * super.hashCode() + value.hashCode()
 
     override fun toString(): String {
