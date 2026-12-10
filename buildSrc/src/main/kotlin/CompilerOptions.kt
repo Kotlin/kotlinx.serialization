@@ -2,7 +2,6 @@ import org.gradle.kotlin.dsl.assign
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinCommonCompilerOptions
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmCompilerOptions
-import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 /*
  * Copyright 2017-2025 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license.
@@ -25,9 +24,12 @@ fun KotlinJvmCompilerOptions.setJava8Compatible() {
     freeCompilerArgs.addAll("-Xjdk-release=1.8")
 }
 
+// TODO: switch to the Build Tools API KotlinVersion after updating to Kotlin 2.5.20, see KT-92076.
+// Fully qualified, because a local @Suppress doesn't cover the import.
+@Suppress("DEPRECATION")
 fun KotlinCommonCompilerOptions.languageVersion(overriddenLanguageVersion: String?) {
     if (overriddenLanguageVersion != null) {
-        languageVersion = KotlinVersion.fromVersion(overriddenLanguageVersion)
+        languageVersion = org.jetbrains.kotlin.gradle.dsl.KotlinVersion.fromVersion(overriddenLanguageVersion)
         freeCompilerArgs.add("-Xsuppress-version-warnings")
     }
 }
