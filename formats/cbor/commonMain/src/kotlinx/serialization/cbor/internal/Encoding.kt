@@ -139,8 +139,8 @@ private val cborElementSerialNames = setOf(
     "kotlinx.serialization.cbor.CborByteString",
     "kotlinx.serialization.cbor.CborMap",
     "kotlinx.serialization.cbor.CborArray",
-    "kotlinx.serialization.cbor.CborDouble",
-    "kotlinx.serialization.cbor.CborInt",
+    "kotlinx.serialization.cbor.CborFloat",
+    "kotlinx.serialization.cbor.CborInteger",
 )
 
 internal fun SerialDescriptor.throwIfCborElementHasIncompatibleAnnotations(index: Int) {

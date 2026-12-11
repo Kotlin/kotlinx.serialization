@@ -114,7 +114,7 @@ public class CborInteger(
     }
 
     override fun toString(): String {
-        return "CborInt(tags=${rawTags.joinToString(prefix = "[", postfix = "]")}, " +
+        return "CborInteger(tags=${rawTags.joinToString(prefix = "[", postfix = "]")}, " +
             "absoluteValue=" + when (isPositive) {
             true -> ""
             false -> "-"
@@ -130,7 +130,7 @@ public class CborInteger(
  * * unsigned CBOR integer (major type 0 encompassing `0..2^64-1`)
  *
  * depending on whether a positive or a negative number was passed.
- * If you want to create a negative number exceeding [Long.MIN_VALUE], manually specify sign: `CborInt(ULong.MAX_VALUE, isPositive = false)`.
+ * If you want to create a negative number exceeding [Long.MIN_VALUE], manually specify sign: `CborInteger(ULong.MAX_VALUE, isPositive = false)`.
  */
 @UnstableCborElementApi
 public fun CborInteger(value: Long, vararg tags: ULong): CborInteger =

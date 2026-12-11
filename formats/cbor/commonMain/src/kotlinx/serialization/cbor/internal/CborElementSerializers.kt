@@ -34,8 +34,8 @@ internal object CborElementSerializer : KSerializer<CborElement>, CborSerializer
             element("CborByteString", defer { CborByteStringSerializer.descriptor })
             element("CborMap", defer { CborMapSerializer.descriptor })
             element("CborArray", defer { CborArraySerializer.descriptor })
-            element("CborDouble", defer { CborFloatSerializer.descriptor })
-            element("CborInt", defer { CborIntSerializer.descriptor })
+            element("CborFloat", defer { CborFloatSerializer.descriptor })
+            element("CborInteger", defer { CborIntSerializer.descriptor })
         }
 
     override fun serialize(encoder: Encoder, value: CborElement) {
@@ -123,7 +123,7 @@ internal object CborUndefinedSerializer : KSerializer<CborUndefined>, CborSerial
 
 internal object CborIntSerializer : KSerializer<CborInteger>, CborSerializer {
     override val descriptor: SerialDescriptor =
-        PrimitiveSerialDescriptor("kotlinx.serialization.cbor.CborInt", PrimitiveKind.LONG)
+        PrimitiveSerialDescriptor("kotlinx.serialization.cbor.CborInteger", PrimitiveKind.LONG)
 
     override fun serialize(encoder: Encoder, value: CborInteger) {
         val cborWriter = encoder.asCborWriter()
@@ -138,14 +138,14 @@ internal object CborIntSerializer : KSerializer<CborInteger>, CborSerializer {
 
     override fun deserialize(decoder: Decoder): CborInteger {
         val result = decoder.asCborDecoder().decodeCborElement()
-        if (result !is CborInteger) throw CborDecodingException("Unexpected CBOR element, expected CborInt, had ${result::class}")
+        if (result !is CborInteger) throw CborDecodingException("Unexpected CBOR element, expected CborInteger, had ${result::class}")
         return result
     }
 }
 
 internal object CborFloatSerializer : KSerializer<CborFloat>, CborSerializer {
     override val descriptor: SerialDescriptor =
-        PrimitiveSerialDescriptor("kotlinx.serialization.cbor.CborDouble", PrimitiveKind.DOUBLE)
+        PrimitiveSerialDescriptor("kotlinx.serialization.cbor.CborFloat", PrimitiveKind.DOUBLE)
 
     override fun serialize(encoder: Encoder, value: CborFloat) {
         val cborWriter = encoder.asCborWriter()
