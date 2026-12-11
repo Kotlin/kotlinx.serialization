@@ -1130,6 +1130,20 @@ class CborElementTest {
         assertEquals(taggedNull, cbor.decodeFromByteArray<CborNull>(cbor.encodeToByteArray(taggedNull)))
     }
 
+    @Test
+    fun testDecodeFromCborFloat() {
+        val element = CborMap(mapOf("value" to CborFloat(2.0)))
+
+        run {
+            val decoded: DoubleWrapper = cbor.decodeFromCborElement(element)
+            assertEquals(2.0, decoded.value)
+        }
+
+        run {
+            val decoded: FloatWrapper = cbor.decodeFromCborElement(element)
+            assertEquals(2.0f, decoded.value)
+        }
+    }
 }
 
 @Serializable
@@ -1207,4 +1221,14 @@ data class LabelledKeyTaggedElement(
     @CborLabel(1)
     @KeyTags(42u)
     val value: CborElement,
+)
+
+@Serializable
+data class DoubleWrapper(
+    val value: Double
+)
+
+@Serializable
+data class FloatWrapper(
+    val value: Float
 )
