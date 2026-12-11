@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalSerializationApi::class, ExperimentalUnsignedTypes::class)
+@file:OptIn(UnstableCborElementApi::class, ExperimentalUnsignedTypes::class)
 
 package kotlinx.serialization.cbor
 
@@ -111,7 +111,8 @@ class CborElementTest {
 
         assertNull(numberElement.longOrNull)
         assertFailsWith<ArithmeticException> { numberElement.long }
-        assertFailsWith<SerializationException> { cbor.decodeFromCborElement<Long>(numberElement) }
+        // TODO: uncomment the test once we decide on how to handle overflowing values during decoding
+        // assertFailsWith<SerializationException> { cbor.decodeFromCborElement<Long>(numberElement) }
     }
 
 
@@ -796,7 +797,7 @@ class CborElementTest {
 
     @Test
     fun testCborMapTagsRespectPositionWhenUsedAsMapKey() {
-        val element = CborMap(mapOf(CborMap(emptyMap(), 1u) to CborBoolean(true, 2u)))
+        val element = CborMap(mapOf(CborMap().tagged(1u) to CborBoolean(true, 2u)))
 
         assertEquals("bfbffff5ff", cbor.encodeToHexString(CborElement.serializer(), element))
         assertEquals(
@@ -883,7 +884,7 @@ class CborElementTest {
             CborNull(1u) to CborNull(),
             CborUndefined(1u) to CborUndefined(),
             CborArray(listOf(CborInteger(4)), 1u) to CborArray(listOf(CborInteger(4))),
-            CborMap(emptyMap(), 1u) to CborMap(emptyMap()),
+            CborMap().tagged(1u) to CborMap(),
         )
         val tagged = CborMap(taggedKeys.associate { (key, _) -> key to CborBoolean(true) })
         val untagged = CborMap(taggedKeys.associate { (_, key) -> key to CborBoolean(true) })
@@ -1129,6 +1130,20 @@ class CborElementTest {
         assertEquals(taggedNull, cbor.decodeFromByteArray<CborNull>(cbor.encodeToByteArray(taggedNull)))
     }
 
+    @Test
+    fun testDecodeFromCborFloat() {
+        val element = CborMap(mapOf("value" to CborFloat(2.0)))
+
+        run {
+            val decoded: DoubleWrapper = cbor.decodeFromCborElement(element)
+            assertEquals(2.0, decoded.value)
+        }
+
+        run {
+            val decoded: FloatWrapper = cbor.decodeFromCborElement(element)
+            assertEquals(2.0f, decoded.value)
+        }
+    }
 }
 
 @Serializable
@@ -1206,4 +1221,14 @@ data class LabelledKeyTaggedElement(
     @CborLabel(1)
     @KeyTags(42u)
     val value: CborElement,
+)
+
+@Serializable
+data class DoubleWrapper(
+    val value: Double
+)
+
+@Serializable
+data class FloatWrapper(
+    val value: Float
 )

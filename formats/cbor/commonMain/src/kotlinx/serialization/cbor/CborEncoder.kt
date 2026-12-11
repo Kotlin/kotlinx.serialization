@@ -60,6 +60,7 @@ public interface CborEncoder : Encoder {
      * }
      * ```
      */
+    @UnstableCborElementApi
     public fun encodeCborElement(element: CborElement): Unit = encodeSerializableValue(CborElementSerializer, element)
 
 }

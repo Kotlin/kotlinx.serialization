@@ -120,7 +120,7 @@ public sealed class Json(
      * @throws [SerializationException] if the given value cannot be serialized to JSON.
      */
     public final override fun <T> encodeToString(serializer: SerializationStrategy<T>, value: T): String {
-        val result = JsonToStringWriter()
+        val result = StringJsonWriter()
         try {
             encodeByWriter(this@Json, result, serializer, value)
             return result.toString()
@@ -145,7 +145,7 @@ public sealed class Json(
      */
     public final override fun <T> decodeFromString(deserializer: DeserializationStrategy<T>, @FormatLanguage("json", "", "") string: String): T {
         val lexer = StringJsonLexer(this, string)
-        val input = StreamingJsonDecoder(this, WriteMode.OBJ, lexer, deserializer.descriptor, null)
+        val input = StreamingJsonDecoder(this, LexerMode.OBJ, lexer, deserializer.descriptor, null)
         val result = input.decodeSerializableValue(deserializer)
         lexer.expectEof()
         return result
@@ -560,7 +560,6 @@ public class JsonBuilder internal constructor(json: Json) {
      *
      * This strategy is applied for all entities that have [StructureKind.CLASS].
      */
-    @ExperimentalSerializationApi
     public var namingStrategy: JsonNamingStrategy? = json.configuration.namingStrategy
 
     /**
@@ -692,6 +691,19 @@ public class JsonBuilder internal constructor(json: Json) {
     @ExperimentalSerializationApi
     public var exceptionsWithDebugInfo: Boolean = json.configuration.exceptionsWithDebugInfo
 
+    /**
+     * Specifies the maximum allowed depth for nested structures during JSON deserialization.
+     *
+     * This value defines the limit up to which nested objects, arrays, or other structures can exist in JSON input.
+     * The parser will reject any JSON exceeding the specified nesting depth to prevent potential stack overflow.
+     *
+     * Setting it higher than the default value requires a careful approach and testing. Remember that even if the parser
+     * succeeds with a higher depth limit, created [JsonElement]s may still occasionally throw stack overflow errors
+     * on operations such as `toString()`, making debugging and exception handling harder.
+     */
+    @ExperimentalSerializationApi
+    public var maxNestingDepth: Int = json.configuration.maxNestingDepth
+
     @OptIn(ExperimentalSerializationApi::class)
     internal fun build(): JsonConfiguration {
         if (useArrayPolymorphism) {
@@ -721,7 +733,7 @@ public class JsonBuilder internal constructor(json: Json) {
             coerceInputValues, useArrayPolymorphism,
             classDiscriminator, allowSpecialFloatingPointValues, useAlternativeNames,
             namingStrategy, decodeEnumsCaseInsensitive, allowTrailingComma, allowComments, classDiscriminatorMode,
-            exceptionsWithDebugInfo
+            exceptionsWithDebugInfo, maxNestingDepth
         )
     }
 }

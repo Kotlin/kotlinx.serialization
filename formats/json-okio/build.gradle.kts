@@ -21,7 +21,7 @@ kotlin {
                 optIn("kotlinx.serialization.json.internal.JsonFriendModuleApi")
             }
         }
-        val commonMain by getting {
+        commonMain {
             dependencies {
                 api(project(":kotlinx-serialization-core"))
                 api(project(":kotlinx-serialization-json"))
@@ -36,7 +36,7 @@ project.configureMetadataJarAutomaticModuleName()
 
 dokka.dokkaSourceSets.configureEach {
     externalDocumentationLinks.register("okio") {
-        url("https://square.github.io/okio/3.x/okio")
+        url("https://lysine.dev/okio/3.x/")
         packageListUrl = file("dokka/okio.package-list").toURI()
     }
 }

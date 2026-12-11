@@ -11,7 +11,6 @@ import kotlin.time.*
 import kotlin.test.*
 import kotlin.reflect.typeOf
 
-@OptIn(ExperimentalTime::class)
 class InstantSerializationTest: JsonTestBase() {
     private fun iso8601Serialization(serializer: KSerializer<Instant>) {
         for ((instant, json) in listOf(
@@ -51,7 +50,7 @@ class InstantSerializationTest: JsonTestBase() {
         }
         // by default, `nanosecondsOfSecond` is optional
         assertJsonFormAndRestored(serializer, Instant.fromEpochSeconds(987654321, 0),
-            "{\"epochSeconds\":987654321}", Json { })
+            "{\"epochSeconds\":987654321}", Json)
         // having a `"nanosecondsOfSecond": 0` field doesn't break deserialization
         assertEquals(Instant.fromEpochSeconds(987654321, 0),
             Json.decodeFromString(serializer,

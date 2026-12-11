@@ -80,8 +80,10 @@ public class JsonObjectBuilder @PublishedApi internal constructor() {
  * Returns the previous value associated with [key], or `null` if the key was not present.
  */
 @IgnorableReturnValue
-public fun JsonObjectBuilder.putJsonObject(key: String, builderAction: JsonObjectBuilder.() -> Unit): JsonElement? =
-    put(key, buildJsonObject(builderAction))
+public inline fun JsonObjectBuilder.putJsonObject(key: String, builderAction: JsonObjectBuilder.() -> Unit): JsonElement? {
+    contract { callsInPlace(builderAction, InvocationKind.EXACTLY_ONCE) }
+    return put(key, buildJsonObject(builderAction))
+}
 
 /**
  * Add the [JSON array][JsonArray] produced by the [builderAction] function to a resulting JSON object using the given [key].
@@ -89,8 +91,10 @@ public fun JsonObjectBuilder.putJsonObject(key: String, builderAction: JsonObjec
  * Returns the previous value associated with [key], or `null` if the key was not present.
  */
 @IgnorableReturnValue
-public fun JsonObjectBuilder.putJsonArray(key: String, builderAction: JsonArrayBuilder.() -> Unit): JsonElement? =
-    put(key, buildJsonArray(builderAction))
+public inline fun JsonObjectBuilder.putJsonArray(key: String, builderAction: JsonArrayBuilder.() -> Unit): JsonElement? {
+    contract { callsInPlace(builderAction, InvocationKind.EXACTLY_ONCE) }
+    return put(key, buildJsonArray(builderAction))
+}
 
 /**
  * Add the given boolean [value] to a resulting JSON object using the given [key].
@@ -150,7 +154,6 @@ public class JsonArrayBuilder @PublishedApi internal constructor() {
      * @return `true` if the list was changed as the result of the operation.
      */
     @IgnorableReturnValue
-    @ExperimentalSerializationApi
     public fun addAll(elements: Collection<JsonElement>): Boolean =
         content.addAll(elements)
 
@@ -197,8 +200,10 @@ public fun JsonArrayBuilder.add(value: Nothing?): Boolean = add(JsonNull)
  * Always returns `true` similarly to [ArrayList] specification.
  */
 @IgnorableReturnValue
-public fun JsonArrayBuilder.addJsonObject(builderAction: JsonObjectBuilder.() -> Unit): Boolean =
-    add(buildJsonObject(builderAction))
+public inline fun JsonArrayBuilder.addJsonObject(builderAction: JsonObjectBuilder.() -> Unit): Boolean {
+    contract { callsInPlace(builderAction, InvocationKind.EXACTLY_ONCE) }
+    return add(buildJsonObject(builderAction))
+}
 
 /**
  * Adds the [JSON array][JsonArray] produced by the [builderAction] function to a resulting JSON array.
@@ -206,8 +211,10 @@ public fun JsonArrayBuilder.addJsonObject(builderAction: JsonObjectBuilder.() ->
  * Always returns `true` similarly to [ArrayList] specification.
  */
 @IgnorableReturnValue
-public fun JsonArrayBuilder.addJsonArray(builderAction: JsonArrayBuilder.() -> Unit): Boolean =
-    add(buildJsonArray(builderAction))
+public inline fun JsonArrayBuilder.addJsonArray(builderAction: JsonArrayBuilder.() -> Unit): Boolean {
+    contract { callsInPlace(builderAction, InvocationKind.EXACTLY_ONCE) }
+    return add(buildJsonArray(builderAction))
+}
 
 /**
  * Adds the given string [values] to a resulting JSON array.
@@ -216,7 +223,6 @@ public fun JsonArrayBuilder.addJsonArray(builderAction: JsonArrayBuilder.() -> U
  */
 @IgnorableReturnValue
 @JvmName("addAllStrings")
-@ExperimentalSerializationApi
 public fun JsonArrayBuilder.addAll(values: Collection<String?>): Boolean =
     addAll(values.map(::JsonPrimitive))
 
@@ -227,7 +233,6 @@ public fun JsonArrayBuilder.addAll(values: Collection<String?>): Boolean =
  */
 @IgnorableReturnValue
 @JvmName("addAllBooleans")
-@ExperimentalSerializationApi
 public fun JsonArrayBuilder.addAll(values: Collection<Boolean?>): Boolean =
     addAll(values.map(::JsonPrimitive))
 
@@ -238,7 +243,6 @@ public fun JsonArrayBuilder.addAll(values: Collection<Boolean?>): Boolean =
  */
 @IgnorableReturnValue
 @JvmName("addAllNumbers")
-@ExperimentalSerializationApi
 public fun JsonArrayBuilder.addAll(values: Collection<Number?>): Boolean =
     addAll(values.map(::JsonPrimitive))
 

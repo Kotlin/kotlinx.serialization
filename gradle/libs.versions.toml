@@ -1,11 +1,11 @@
 [versions]
-kotlin = "2.3.20"
+kotlin = "2.4.21"
 kover = "0.9.8"
-dokka = "2.2.0-Beta"
+dokka = "2.3.0-Beta"
 knit = "0.5.0"
 bcv = "0.18.1"
-animalsniffer = "1.7.1"
-protobuf = "0.8.19"
+animalsniffer = "2.0.1"
+protobuf = "0.10.0"
 shadow = "8.3.9"
 jmh = "0.7.2"
 jmh-core = "1.37"
@@ -21,7 +21,7 @@ coroutines = "1.6.4"
 cbor = "4.2.0"
 typesafe-config = "1.4.1"
 junit4 = "4.12"
-protoc = "3.17.3"
+protoc = "3.25.9"
 
 [libraries]
 gradlePlugin-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
@@ -31,6 +31,7 @@ gradlePlugin-animalsniffer = { module = "ru.vyarus:gradle-animalsniffer-plugin",
 gradlePlugin-binaryCompatibilityValidator = { module = "org.jetbrains.kotlinx:binary-compatibility-validator", version.ref = "bcv" }
 
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
+kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 
 dokka-pathsaver = { module = "org.jetbrains.kotlinx:dokka-pathsaver-plugin", version.ref = "knit" }

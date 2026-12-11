@@ -5,7 +5,7 @@
  * Use of this source code is governed by the Apache 2.0 license.
  */
 
-@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class, kotlin.ExperimentalUnsignedTypes::class)
+@file:OptIn(ExperimentalUnsignedTypes::class, UnstableCborElementApi::class)
 
 package kotlinx.serialization.cbor
 
@@ -61,7 +61,7 @@ class CborDelegatedPropertiesTest {
             keyTags: ULongArray = ulongArrayOf(),
             valueTags: ULongArray = ulongArrayOf(),
         ) {
-            @OptIn(DelicateCborApi::class)
+            @OptIn(UnsafeCborElementApi::class)
             content[CborString(key, *keyTags)] = value.also { it.rawTags += valueTags }
         }
 
@@ -85,7 +85,7 @@ class CborDelegatedPropertiesTest {
                     }
                     content[mappedKey] = value
                 }
-                @OptIn(DelicateCborApi::class)
+                @OptIn(UnsafeCborElementApi::class)
                 return MapBackedPerson(content, backing = CborMap(content, *map.rawTags))
             }
         }
@@ -210,7 +210,7 @@ class CborDelegatedPropertiesTest {
 
                 out[if (label == null) key else CborInteger(label)] = v
             }
-            @OptIn(DelicateCborApi::class)
+            @OptIn(UnsafeCborElementApi::class)
             cborEncoder.encodeCborElement(CborMap(out, *value.backing.rawTags))
         }
 

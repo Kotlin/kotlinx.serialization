@@ -1,34 +1,12 @@
 /*
  * Copyright 2017-2026 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license.
  */
-@file:OptIn(ExperimentalSerializationApi::class, ExperimentalUnsignedTypes::class)
+
+/*
+
+TODO: uncomment and use once we decide on how to decode unsigned numbers encoded as signed numbers
 
 package kotlinx.serialization.cbor.internal
-
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.cbor.CborInteger
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.encoding.Encoder
-
-internal class UnsignedInlineEncoder(
-    private val delegate: AbstractCborWriter,
-) : Encoder by delegate {
-    override fun encodeByte(value: Byte) {
-        delegate.encodePositive(value.toUByte().toULong())
-    }
-
-    override fun encodeShort(value: Short) {
-        delegate.encodePositive(value.toUShort().toULong())
-    }
-
-    override fun encodeInt(value: Int) {
-        delegate.encodePositive(value.toUInt().toULong())
-    }
-
-    override fun encodeLong(value: Long) {
-        delegate.encodePositive(value.toULong())
-    }
-}
 
 internal class UnsignedInlineDecoder(
     private val delegate: CborReader,
@@ -88,3 +66,4 @@ internal class UnsignedInlineDecoder(
         }
     }
 }
+*/

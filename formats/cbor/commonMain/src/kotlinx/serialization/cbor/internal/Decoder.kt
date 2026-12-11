@@ -11,10 +11,12 @@ import kotlinx.serialization.cbor.*
 import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 import kotlinx.serialization.modules.*
+import kotlin.also
 
 internal open class CborReader(override val cbor: Cbor, internal val parser: CborParser) : AbstractDecoder(),
     CborDecoder {
 
+    @UnstableCborElementApi
     override fun decodeCborElement(): CborElement =
         when (parser) {
             is StreamingCborParser -> CborTreeReader(cbor.configuration, parser).read()
@@ -41,17 +43,6 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
     override val serializersModule: SerializersModule
         get() = cbor.serializersModule
 
-    override fun decodeInline(descriptor: SerialDescriptor): Decoder {
-        return when (descriptor.serialName) {
-            "kotlin.UByte",
-            "kotlin.UShort",
-            "kotlin.UInt",
-            "kotlin.ULong",
-                -> UnsignedInlineDecoder(this)
-            else -> super.decodeInline(descriptor)
-        }
-    }
-
     protected open fun skipBeginToken(objectTags: ULongArray?) = setSize(parser.startMap(objectTags))
 
     override fun beginStructure(descriptor: SerialDescriptor): CompositeDecoder {
@@ -67,6 +58,7 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
         return re
     }
 
+    @OptIn(UnstableCborElementApi::class)
     override fun endStructure(descriptor: SerialDescriptor) {
         if (!finiteMode || parser is StructuredCborParser) parser.end()
     }
@@ -131,7 +123,7 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
         return if (deserializer is CborSerializer) {
             val collectedTags = parser.processTags(tags) ?: EMPTY_TAGS
             deserializer.deserialize(this).also { value ->
-                @OptIn(DelicateCborApi::class)
+                @OptIn(UnsafeCborElementApi::class, UnstableCborElementApi::class)
                 (value as? CborElement)?.rawTags = collectedTags
             }
         } else if ((decodeByteArrayAsByteString || cbor.configuration.alwaysUseByteString)
@@ -404,7 +396,7 @@ internal class StreamingCborParser(private val input: ByteArrayInput, private va
             readByte()
             Triple(ans, null, collectedTags)
         } else {
-            val res = readUnsignedIntegerIgnoringMajorType { majorType.majorTypeName }
+            val res = readNumber()
             readByte()
             Triple(null, res, collectedTags)
         }
@@ -555,6 +547,7 @@ internal class StreamingCborParser(private val input: ByteArrayInput, private va
                     if (length > 0) lengthStack.add(length)
                     else prune(lengthStack) // empty map or array automatically completes
                 } else {
+                    input.ensureEnoughBytes(length)
                     input.skip(length)
                     prune(lengthStack)
                 }
@@ -695,18 +688,6 @@ internal class StreamingCborParser(private val input: ByteArrayInput, private va
     }
 }
 
-private val Int.majorTypeName: String
-    get() = when (this and MAJOR_TYPE_MASK) {
-        HEADER_BYTE_STRING -> "byte string"
-        HEADER_STRING -> "string"
-        HEADER_ARRAY -> "array"
-        HEADER_MAP -> "map"
-        HEADER_TAG -> "tag"
-        HEADER_POSITIVE -> "unsigned integer"
-        HEADER_NEGATIVE -> "negative integer"
-        else -> "<unknown>"
-    }
-
 private fun Iterable<ByteArray>.flatten(): ByteArray {
     val output = ByteArray(sumOf { it.size })
     var position = 0
@@ -723,6 +704,7 @@ private fun Iterable<ByteArray>.flatten(): ByteArray {
  * Works for single elements (where current is directly set to the element) and for collections (where current
  * will be first set after `startMap` or `startArray`
  */
+@UnstableCborElementApi
 internal class PeekingIterator private constructor(
     internal val isStructure: Boolean,
     private val iter: ListIterator<CborElement>
@@ -753,6 +735,7 @@ internal class PeekingIterator private constructor(
  * Closely mirrors the behaviour of [StreamingCborParser], so the
  * [CborDecoder] can remain largely unchanged.
  */
+@UnstableCborElementApi
 internal class StructuredCborParser(internal val element: CborElement, private val verifyObjectTags: Boolean) :
     CborParser {
 
@@ -829,8 +812,8 @@ internal class StructuredCborParser(internal val element: CborElement, private v
         if (layer.current !is CborInteger) {
             throw CborDecodingException("Expected number, got ${layer.current::class.simpleName}")
         }
-        return (layer.current as CborInteger).longOrNull
-            ?: throw CborDecodingException("${layer.current} cannot be represented as Long")
+        // TODO: for compatibility with the regular decoder,
+        return (layer.current as CborInteger).longWithOverflow
     }
 
     override fun nextString(tags: ULongArray?): String {
@@ -846,8 +829,11 @@ internal class StructuredCborParser(internal val element: CborElement, private v
         if (layer.current !is CborByteString) {
             throw CborDecodingException("Expected byte string, got ${layer.current::class.simpleName}")
         }
-        @OptIn(DelicateCborApi::class)
-        return (layer.current as CborByteString).bytes //should be safe not to copy here, right?!
+        // Q: should be safe not to copy here, right?!
+        // A: seems like it's not: one may decode a ByteArray from CborElement,
+        //    it then can be mutated and will break this CborByteString.
+        // TODO: do something about CborByteString and its bytes mutability.
+        return (layer.current as CborByteString).toByteArray()
     }
 
     override fun nextDouble(tags: ULongArray?): Double {
@@ -892,7 +878,7 @@ internal class StructuredCborParser(internal val element: CborElement, private v
         // if we're at a primitive, we only process tags
 
         // Store collected tags for verification
-        @OptIn(DelicateCborApi::class)
+        @OptIn(UnsafeCborElementApi::class)
         val collectedTags = if (layer.current.rawTags.isEmpty()) null else layer.current.rawTags
 
         // Verify tags if needed

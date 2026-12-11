@@ -11,6 +11,7 @@ import kotlinx.serialization.cbor.*
 /**
  * [CborTreeReader] reads CBOR data from [parser] and constructs a [CborElement] tree.
  */
+@UnstableCborElementApi
 internal class CborTreeReader(
     //no config values make sense here, because we have no "schema".
     //we cannot validate tags, or disregard nulls, can we?!
@@ -21,6 +22,7 @@ internal class CborTreeReader(
     /**
      * Reads the next CBOR element from the parser.
      */
+    @OptIn(UnsafeCborElementApi::class)
     fun read(): CborElement {
         // Read any tags before the actual value
         val tags = readTags()
@@ -40,7 +42,7 @@ internal class CborTreeReader(
             }
 
             HEADER_BYTE_STRING -> { // Major type 2: byte string
-                CborByteString(parser.nextByteString(), tags = tags)
+                UnsafeCborByteStringOperations.wrapByteArray(parser.nextByteString(), tags = tags)
             }
 
             HEADER_STRING -> { // Major type 3: text string

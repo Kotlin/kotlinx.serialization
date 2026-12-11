@@ -21,10 +21,6 @@ open annotation class kotlinx.serialization.cbor/CborObjectAsArray : kotlin/Anno
     constructor <init>() // kotlinx.serialization.cbor/CborObjectAsArray.<init>|<init>(){}[0]
 }
 
-open annotation class kotlinx.serialization.cbor/DelicateCborApi : kotlin/Annotation { // kotlinx.serialization.cbor/DelicateCborApi|null[0]
-    constructor <init>() // kotlinx.serialization.cbor/DelicateCborApi.<init>|<init>(){}[0]
-}
-
 open annotation class kotlinx.serialization.cbor/KeyTags : kotlin/Annotation { // kotlinx.serialization.cbor/KeyTags|null[0]
     constructor <init>(kotlin/ULongArray...) // kotlinx.serialization.cbor/KeyTags.<init>|<init>(kotlin.ULongArray...){}[0]
 
@@ -37,6 +33,14 @@ open annotation class kotlinx.serialization.cbor/ObjectTags : kotlin/Annotation 
 
     final val tags // kotlinx.serialization.cbor/ObjectTags.tags|{}tags[0]
         final fun <get-tags>(): kotlin/ULongArray // kotlinx.serialization.cbor/ObjectTags.tags.<get-tags>|<get-tags>(){}[0]
+}
+
+open annotation class kotlinx.serialization.cbor/UnsafeCborElementApi : kotlin/Annotation { // kotlinx.serialization.cbor/UnsafeCborElementApi|null[0]
+    constructor <init>() // kotlinx.serialization.cbor/UnsafeCborElementApi.<init>|<init>(){}[0]
+}
+
+open annotation class kotlinx.serialization.cbor/UnstableCborElementApi : kotlin/Annotation { // kotlinx.serialization.cbor/UnstableCborElementApi|null[0]
+    constructor <init>() // kotlinx.serialization.cbor/UnstableCborElementApi.<init>|<init>(){}[0]
 }
 
 open annotation class kotlinx.serialization.cbor/ValueTags : kotlin/Annotation { // kotlinx.serialization.cbor/ValueTags|null[0]
@@ -63,8 +67,6 @@ abstract interface kotlinx.serialization.cbor/CborEncoder : kotlinx.serializatio
 final class kotlinx.serialization.cbor/CborArray : kotlin.collections/List<kotlinx.serialization.cbor/CborElement>, kotlinx.serialization.cbor/CborElement { // kotlinx.serialization.cbor/CborArray|null[0]
     constructor <init>(kotlin.collections/List<kotlinx.serialization.cbor/CborElement>, kotlin.collections/List<kotlin/ULong>) // kotlinx.serialization.cbor/CborArray.<init>|<init>(kotlin.collections.List<kotlinx.serialization.cbor.CborElement>;kotlin.collections.List<kotlin.ULong>){}[0]
     constructor <init>(kotlin.collections/List<kotlinx.serialization.cbor/CborElement>, kotlin/ULongArray...) // kotlinx.serialization.cbor/CborArray.<init>|<init>(kotlin.collections.List<kotlinx.serialization.cbor.CborElement>;kotlin.ULongArray...){}[0]
-    constructor <init>(kotlin/Array<kotlinx.serialization.cbor/CborElement>, kotlin.collections/List<kotlin/ULong>) // kotlinx.serialization.cbor/CborArray.<init>|<init>(kotlin.Array<kotlinx.serialization.cbor.CborElement>;kotlin.collections.List<kotlin.ULong>){}[0]
-    constructor <init>(kotlin/Array<kotlinx.serialization.cbor/CborElement>, kotlin/ULongArray...) // kotlinx.serialization.cbor/CborArray.<init>|<init>(kotlin.Array<kotlinx.serialization.cbor.CborElement>;kotlin.ULongArray...){}[0]
 
     final val size // kotlinx.serialization.cbor/CborArray.size|{}size[0]
         final fun <get-size>(): kotlin/Int // kotlinx.serialization.cbor/CborArray.size.<get-size>|<get-size>(){}[0]
@@ -94,8 +96,6 @@ final class kotlinx.serialization.cbor/CborArray : kotlin.collections/List<kotli
 final class kotlinx.serialization.cbor/CborBoolean : kotlinx.serialization.cbor/CborPrimitive { // kotlinx.serialization.cbor/CborBoolean|null[0]
     constructor <init>(kotlin/Boolean, kotlin.collections/List<kotlin/ULong>) // kotlinx.serialization.cbor/CborBoolean.<init>|<init>(kotlin.Boolean;kotlin.collections.List<kotlin.ULong>){}[0]
     constructor <init>(kotlin/Boolean, kotlin/ULongArray...) // kotlinx.serialization.cbor/CborBoolean.<init>|<init>(kotlin.Boolean;kotlin.ULongArray...){}[0]
-    constructor <init>(kotlinx.serialization.cbor/CborBoolean, kotlin.collections/List<kotlin/ULong>) // kotlinx.serialization.cbor/CborBoolean.<init>|<init>(kotlinx.serialization.cbor.CborBoolean;kotlin.collections.List<kotlin.ULong>){}[0]
-    constructor <init>(kotlinx.serialization.cbor/CborBoolean, kotlin/ULongArray...) // kotlinx.serialization.cbor/CborBoolean.<init>|<init>(kotlinx.serialization.cbor.CborBoolean;kotlin.ULongArray...){}[0]
 
     final val value // kotlinx.serialization.cbor/CborBoolean.value|{}value[0]
         final fun <get-value>(): kotlin/Boolean // kotlinx.serialization.cbor/CborBoolean.value.<get-value>|<get-value>(){}[0]
@@ -193,6 +193,7 @@ final class kotlinx.serialization.cbor/CborConfiguration { // kotlinx.serializat
 }
 
 final class kotlinx.serialization.cbor/CborFloat : kotlinx.serialization.cbor/CborPrimitive { // kotlinx.serialization.cbor/CborFloat|null[0]
+    constructor <init>(kotlin/Double, kotlin.collections/List<kotlin/ULong>) // kotlinx.serialization.cbor/CborFloat.<init>|<init>(kotlin.Double;kotlin.collections.List<kotlin.ULong>){}[0]
     constructor <init>(kotlin/Double, kotlin/ULongArray...) // kotlinx.serialization.cbor/CborFloat.<init>|<init>(kotlin.Double;kotlin.ULongArray...){}[0]
 
     final val value // kotlinx.serialization.cbor/CborFloat.value|{}value[0]
@@ -208,6 +209,7 @@ final class kotlinx.serialization.cbor/CborFloat : kotlinx.serialization.cbor/Cb
 }
 
 final class kotlinx.serialization.cbor/CborInteger : kotlinx.serialization.cbor/CborPrimitive { // kotlinx.serialization.cbor/CborInteger|null[0]
+    constructor <init>(kotlin/ULong, kotlin/Boolean, kotlin.collections/List<kotlin/ULong>) // kotlinx.serialization.cbor/CborInteger.<init>|<init>(kotlin.ULong;kotlin.Boolean;kotlin.collections.List<kotlin.ULong>){}[0]
     constructor <init>(kotlin/ULong, kotlin/Boolean, kotlin/ULongArray...) // kotlinx.serialization.cbor/CborInteger.<init>|<init>(kotlin.ULong;kotlin.Boolean;kotlin.ULongArray...){}[0]
 
     final val absoluteValue // kotlinx.serialization.cbor/CborInteger.absoluteValue|{}absoluteValue[0]
@@ -240,22 +242,12 @@ final class kotlinx.serialization.cbor/CborMap : kotlin.collections/Map<kotlinx.
     final fun containsKey(kotlinx.serialization.cbor/CborElement): kotlin/Boolean // kotlinx.serialization.cbor/CborMap.containsKey|containsKey(kotlinx.serialization.cbor.CborElement){}[0]
     final fun containsValue(kotlinx.serialization.cbor/CborElement): kotlin/Boolean // kotlinx.serialization.cbor/CborMap.containsValue|containsValue(kotlinx.serialization.cbor.CborElement){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // kotlinx.serialization.cbor/CborMap.equals|equals(kotlin.Any?){}[0]
-    final fun get(kotlin/Int): kotlinx.serialization.cbor/CborElement? // kotlinx.serialization.cbor/CborMap.get|get(kotlin.Int){}[0]
-    final fun get(kotlin/Long): kotlinx.serialization.cbor/CborElement? // kotlinx.serialization.cbor/CborMap.get|get(kotlin.Long){}[0]
-    final fun get(kotlin/String): kotlinx.serialization.cbor/CborElement? // kotlinx.serialization.cbor/CborMap.get|get(kotlin.String){}[0]
     final fun get(kotlinx.serialization.cbor/CborElement): kotlinx.serialization.cbor/CborElement? // kotlinx.serialization.cbor/CborMap.get|get(kotlinx.serialization.cbor.CborElement){}[0]
-    final fun getValue(kotlin/Int): kotlinx.serialization.cbor/CborElement // kotlinx.serialization.cbor/CborMap.getValue|getValue(kotlin.Int){}[0]
-    final fun getValue(kotlin/Long): kotlinx.serialization.cbor/CborElement // kotlinx.serialization.cbor/CborMap.getValue|getValue(kotlin.Long){}[0]
-    final fun getValue(kotlin/String): kotlinx.serialization.cbor/CborElement // kotlinx.serialization.cbor/CborMap.getValue|getValue(kotlin.String){}[0]
     final fun hashCode(): kotlin/Int // kotlinx.serialization.cbor/CborMap.hashCode|hashCode(){}[0]
     final fun isEmpty(): kotlin/Boolean // kotlinx.serialization.cbor/CborMap.isEmpty|isEmpty(){}[0]
     final fun toString(): kotlin/String // kotlinx.serialization.cbor/CborMap.toString|toString(){}[0]
 
     final object Companion { // kotlinx.serialization.cbor/CborMap.Companion|null[0]
-        final fun invoke(kotlin.collections/Map<kotlin/Long, kotlinx.serialization.cbor/CborElement>, kotlin.collections/List<kotlin/ULong>): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/CborMap.Companion.invoke|invoke(kotlin.collections.Map<kotlin.Long,kotlinx.serialization.cbor.CborElement>;kotlin.collections.List<kotlin.ULong>){}[0]
-        final fun invoke(kotlin.collections/Map<kotlin/Long, kotlinx.serialization.cbor/CborElement>, kotlin/ULongArray...): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/CborMap.Companion.invoke|invoke(kotlin.collections.Map<kotlin.Long,kotlinx.serialization.cbor.CborElement>;kotlin.ULongArray...){}[0]
-        final fun invoke(kotlin.collections/Map<kotlin/String, kotlinx.serialization.cbor/CborElement>, kotlin.collections/List<kotlin/ULong>): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/CborMap.Companion.invoke|invoke(kotlin.collections.Map<kotlin.String,kotlinx.serialization.cbor.CborElement>;kotlin.collections.List<kotlin.ULong>){}[0]
-        final fun invoke(kotlin.collections/Map<kotlin/String, kotlinx.serialization.cbor/CborElement>, kotlin/ULongArray...): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/CborMap.Companion.invoke|invoke(kotlin.collections.Map<kotlin.String,kotlinx.serialization.cbor.CborElement>;kotlin.ULongArray...){}[0]
         final fun serializer(): kotlinx.serialization/KSerializer<kotlinx.serialization.cbor/CborMap> // kotlinx.serialization.cbor/CborMap.Companion.serializer|serializer(){}[0]
     }
 
@@ -277,6 +269,7 @@ final class kotlinx.serialization.cbor/CborNull : kotlinx.serialization.cbor/Cbo
 }
 
 final class kotlinx.serialization.cbor/CborString : kotlinx.serialization.cbor/CborPrimitive { // kotlinx.serialization.cbor/CborString|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<kotlin/ULong>) // kotlinx.serialization.cbor/CborString.<init>|<init>(kotlin.String;kotlin.collections.List<kotlin.ULong>){}[0]
     constructor <init>(kotlin/String, kotlin/ULongArray...) // kotlinx.serialization.cbor/CborString.<init>|<init>(kotlin.String;kotlin.ULongArray...){}[0]
 
     final val value // kotlinx.serialization.cbor/CborString.value|{}value[0]
@@ -376,6 +369,11 @@ final object kotlinx.serialization.cbor/CborTag { // kotlinx.serialization.cbor/
         final fun <get-URI>(): kotlin/ULong // kotlinx.serialization.cbor/CborTag.URI.<get-URI>|<get-URI>(){}[0]
 }
 
+final object kotlinx.serialization.cbor/UnsafeCborByteStringOperations { // kotlinx.serialization.cbor/UnsafeCborByteStringOperations|null[0]
+    final fun wrapByteArray(kotlin/ByteArray, kotlin/ULongArray...): kotlinx.serialization.cbor/CborByteString // kotlinx.serialization.cbor/UnsafeCborByteStringOperations.wrapByteArray|wrapByteArray(kotlin.ByteArray;kotlin.ULongArray...){}[0]
+    final inline fun <#A1: kotlin/Any?> withCborByteStringBytes(kotlinx.serialization.cbor/CborByteString, kotlin/Function1<kotlin/ByteArray, #A1>): #A1 // kotlinx.serialization.cbor/UnsafeCborByteStringOperations.withCborByteStringBytes|withCborByteStringBytes(kotlinx.serialization.cbor.CborByteString;kotlin.Function1<kotlin.ByteArray,0:0>){0§<kotlin.Any?>}[0]
+}
+
 final val kotlinx.serialization.cbor/byte // kotlinx.serialization.cbor/byte|@kotlinx.serialization.cbor.CborInteger{}byte[0]
     final fun (kotlinx.serialization.cbor/CborInteger).<get-byte>(): kotlin/Byte // kotlinx.serialization.cbor/byte.<get-byte>|<get-byte>@kotlinx.serialization.cbor.CborInteger(){}[0]
 final val kotlinx.serialization.cbor/byteOrNull // kotlinx.serialization.cbor/byteOrNull|@kotlinx.serialization.cbor.CborInteger{}byteOrNull[0]
@@ -394,42 +392,30 @@ final val kotlinx.serialization.cbor/shortOrNull // kotlinx.serialization.cbor/s
     final fun (kotlinx.serialization.cbor/CborInteger).<get-shortOrNull>(): kotlin/Short? // kotlinx.serialization.cbor/shortOrNull.<get-shortOrNull>|<get-shortOrNull>@kotlinx.serialization.cbor.CborInteger(){}[0]
 
 final fun (kotlinx.serialization.cbor/CborArray).kotlinx.serialization.cbor/copy(kotlin.collections/List<kotlinx.serialization.cbor/CborElement>): kotlinx.serialization.cbor/CborArray // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborArray(kotlin.collections.List<kotlinx.serialization.cbor.CborElement>){}[0]
-final fun (kotlinx.serialization.cbor/CborArray).kotlinx.serialization.cbor/copy(kotlin.collections/List<kotlinx.serialization.cbor/CborElement>, kotlin.collections/List<kotlin/ULong>): kotlinx.serialization.cbor/CborArray // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborArray(kotlin.collections.List<kotlinx.serialization.cbor.CborElement>;kotlin.collections.List<kotlin.ULong>){}[0]
-final fun (kotlinx.serialization.cbor/CborArray).kotlinx.serialization.cbor/copy(kotlin.collections/List<kotlinx.serialization.cbor/CborElement>, kotlin/ULongArray...): kotlinx.serialization.cbor/CborArray // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborArray(kotlin.collections.List<kotlinx.serialization.cbor.CborElement>;kotlin.ULongArray...){}[0]
-final fun (kotlinx.serialization.cbor/CborArray).kotlinx.serialization.cbor/copy(kotlin/Array<kotlinx.serialization.cbor/CborElement>): kotlinx.serialization.cbor/CborArray // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborArray(kotlin.Array<kotlinx.serialization.cbor.CborElement>){}[0]
-final fun (kotlinx.serialization.cbor/CborArray).kotlinx.serialization.cbor/copy(kotlin/Array<kotlinx.serialization.cbor/CborElement>, kotlin.collections/List<kotlin/ULong>): kotlinx.serialization.cbor/CborArray // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborArray(kotlin.Array<kotlinx.serialization.cbor.CborElement>;kotlin.collections.List<kotlin.ULong>){}[0]
-final fun (kotlinx.serialization.cbor/CborArray).kotlinx.serialization.cbor/copy(kotlin/Array<kotlinx.serialization.cbor/CborElement>, kotlin/ULongArray...): kotlinx.serialization.cbor/CborArray // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborArray(kotlin.Array<kotlinx.serialization.cbor.CborElement>;kotlin.ULongArray...){}[0]
 final fun (kotlinx.serialization.cbor/CborBoolean).kotlinx.serialization.cbor/copy(kotlin/Boolean): kotlinx.serialization.cbor/CborBoolean // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborBoolean(kotlin.Boolean){}[0]
-final fun (kotlinx.serialization.cbor/CborBoolean).kotlinx.serialization.cbor/copy(kotlin/Boolean, kotlin.collections/List<kotlin/ULong>): kotlinx.serialization.cbor/CborBoolean // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborBoolean(kotlin.Boolean;kotlin.collections.List<kotlin.ULong>){}[0]
-final fun (kotlinx.serialization.cbor/CborBoolean).kotlinx.serialization.cbor/copy(kotlin/Boolean, kotlin/ULongArray...): kotlinx.serialization.cbor/CborBoolean // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborBoolean(kotlin.Boolean;kotlin.ULongArray...){}[0]
 final fun (kotlinx.serialization.cbor/CborByteString).kotlinx.serialization.cbor/copy(kotlin/ByteArray): kotlinx.serialization.cbor/CborByteString // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborByteString(kotlin.ByteArray){}[0]
-final fun (kotlinx.serialization.cbor/CborByteString).kotlinx.serialization.cbor/copy(kotlin/ByteArray, kotlin.collections/List<kotlin/ULong>): kotlinx.serialization.cbor/CborByteString // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborByteString(kotlin.ByteArray;kotlin.collections.List<kotlin.ULong>){}[0]
-final fun (kotlinx.serialization.cbor/CborByteString).kotlinx.serialization.cbor/copy(kotlin/ByteArray, kotlin/ULongArray...): kotlinx.serialization.cbor/CborByteString // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborByteString(kotlin.ByteArray;kotlin.ULongArray...){}[0]
 final fun (kotlinx.serialization.cbor/CborFloat).kotlinx.serialization.cbor/copy(kotlin/Double): kotlinx.serialization.cbor/CborFloat // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborFloat(kotlin.Double){}[0]
-final fun (kotlinx.serialization.cbor/CborFloat).kotlinx.serialization.cbor/copy(kotlin/Double, kotlin.collections/List<kotlin/ULong>): kotlinx.serialization.cbor/CborFloat // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborFloat(kotlin.Double;kotlin.collections.List<kotlin.ULong>){}[0]
-final fun (kotlinx.serialization.cbor/CborFloat).kotlinx.serialization.cbor/copy(kotlin/Double, kotlin/ULongArray...): kotlinx.serialization.cbor/CborFloat // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborFloat(kotlin.Double;kotlin.ULongArray...){}[0]
 final fun (kotlinx.serialization.cbor/CborInteger).kotlinx.serialization.cbor/copy(kotlin/Long): kotlinx.serialization.cbor/CborInteger // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborInteger(kotlin.Long){}[0]
-final fun (kotlinx.serialization.cbor/CborInteger).kotlinx.serialization.cbor/copy(kotlin/Long, kotlin.collections/List<kotlin/ULong>): kotlinx.serialization.cbor/CborInteger // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborInteger(kotlin.Long;kotlin.collections.List<kotlin.ULong>){}[0]
-final fun (kotlinx.serialization.cbor/CborInteger).kotlinx.serialization.cbor/copy(kotlin/Long, kotlin/ULongArray...): kotlinx.serialization.cbor/CborInteger // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborInteger(kotlin.Long;kotlin.ULongArray...){}[0]
 final fun (kotlinx.serialization.cbor/CborInteger).kotlinx.serialization.cbor/copy(kotlin/ULong, kotlin/Boolean): kotlinx.serialization.cbor/CborInteger // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborInteger(kotlin.ULong;kotlin.Boolean){}[0]
-final fun (kotlinx.serialization.cbor/CborInteger).kotlinx.serialization.cbor/copy(kotlin/ULong, kotlin/Boolean, kotlin.collections/List<kotlin/ULong>): kotlinx.serialization.cbor/CborInteger // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborInteger(kotlin.ULong;kotlin.Boolean;kotlin.collections.List<kotlin.ULong>){}[0]
-final fun (kotlinx.serialization.cbor/CborInteger).kotlinx.serialization.cbor/copy(kotlin/ULong, kotlin/Boolean, kotlin/ULongArray...): kotlinx.serialization.cbor/CborInteger // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborInteger(kotlin.ULong;kotlin.Boolean;kotlin.ULongArray...){}[0]
 final fun (kotlinx.serialization.cbor/CborMap).kotlinx.serialization.cbor/copy(kotlin.collections/Map<kotlin/Long, kotlinx.serialization.cbor/CborElement>): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborMap(kotlin.collections.Map<kotlin.Long,kotlinx.serialization.cbor.CborElement>){}[0]
-final fun (kotlinx.serialization.cbor/CborMap).kotlinx.serialization.cbor/copy(kotlin.collections/Map<kotlin/Long, kotlinx.serialization.cbor/CborElement>, kotlin.collections/List<kotlin/ULong>): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborMap(kotlin.collections.Map<kotlin.Long,kotlinx.serialization.cbor.CborElement>;kotlin.collections.List<kotlin.ULong>){}[0]
-final fun (kotlinx.serialization.cbor/CborMap).kotlinx.serialization.cbor/copy(kotlin.collections/Map<kotlin/Long, kotlinx.serialization.cbor/CborElement>, kotlin/ULongArray...): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborMap(kotlin.collections.Map<kotlin.Long,kotlinx.serialization.cbor.CborElement>;kotlin.ULongArray...){}[0]
 final fun (kotlinx.serialization.cbor/CborMap).kotlinx.serialization.cbor/copy(kotlin.collections/Map<kotlin/String, kotlinx.serialization.cbor/CborElement>): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborMap(kotlin.collections.Map<kotlin.String,kotlinx.serialization.cbor.CborElement>){}[0]
-final fun (kotlinx.serialization.cbor/CborMap).kotlinx.serialization.cbor/copy(kotlin.collections/Map<kotlin/String, kotlinx.serialization.cbor/CborElement>, kotlin.collections/List<kotlin/ULong>): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborMap(kotlin.collections.Map<kotlin.String,kotlinx.serialization.cbor.CborElement>;kotlin.collections.List<kotlin.ULong>){}[0]
-final fun (kotlinx.serialization.cbor/CborMap).kotlinx.serialization.cbor/copy(kotlin.collections/Map<kotlin/String, kotlinx.serialization.cbor/CborElement>, kotlin/ULongArray...): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborMap(kotlin.collections.Map<kotlin.String,kotlinx.serialization.cbor.CborElement>;kotlin.ULongArray...){}[0]
 final fun (kotlinx.serialization.cbor/CborMap).kotlinx.serialization.cbor/copy(kotlin.collections/Map<kotlinx.serialization.cbor/CborElement, kotlinx.serialization.cbor/CborElement>): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborMap(kotlin.collections.Map<kotlinx.serialization.cbor.CborElement,kotlinx.serialization.cbor.CborElement>){}[0]
-final fun (kotlinx.serialization.cbor/CborMap).kotlinx.serialization.cbor/copy(kotlin.collections/Map<kotlinx.serialization.cbor/CborElement, kotlinx.serialization.cbor/CborElement>, kotlin.collections/List<kotlin/ULong>): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborMap(kotlin.collections.Map<kotlinx.serialization.cbor.CborElement,kotlinx.serialization.cbor.CborElement>;kotlin.collections.List<kotlin.ULong>){}[0]
-final fun (kotlinx.serialization.cbor/CborMap).kotlinx.serialization.cbor/copy(kotlin.collections/Map<kotlinx.serialization.cbor/CborElement, kotlinx.serialization.cbor/CborElement>, kotlin/ULongArray...): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborMap(kotlin.collections.Map<kotlinx.serialization.cbor.CborElement,kotlinx.serialization.cbor.CborElement>;kotlin.ULongArray...){}[0]
+final fun (kotlinx.serialization.cbor/CborMap).kotlinx.serialization.cbor/get(kotlin/Int): kotlinx.serialization.cbor/CborElement? // kotlinx.serialization.cbor/get|get@kotlinx.serialization.cbor.CborMap(kotlin.Int){}[0]
+final fun (kotlinx.serialization.cbor/CborMap).kotlinx.serialization.cbor/get(kotlin/Long): kotlinx.serialization.cbor/CborElement? // kotlinx.serialization.cbor/get|get@kotlinx.serialization.cbor.CborMap(kotlin.Long){}[0]
+final fun (kotlinx.serialization.cbor/CborMap).kotlinx.serialization.cbor/get(kotlin/String): kotlinx.serialization.cbor/CborElement? // kotlinx.serialization.cbor/get|get@kotlinx.serialization.cbor.CborMap(kotlin.String){}[0]
+final fun (kotlinx.serialization.cbor/CborMap).kotlinx.serialization.cbor/getValue(kotlin/Int): kotlinx.serialization.cbor/CborElement // kotlinx.serialization.cbor/getValue|getValue@kotlinx.serialization.cbor.CborMap(kotlin.Int){}[0]
+final fun (kotlinx.serialization.cbor/CborMap).kotlinx.serialization.cbor/getValue(kotlin/Long): kotlinx.serialization.cbor/CborElement // kotlinx.serialization.cbor/getValue|getValue@kotlinx.serialization.cbor.CborMap(kotlin.Long){}[0]
+final fun (kotlinx.serialization.cbor/CborMap).kotlinx.serialization.cbor/getValue(kotlin/String): kotlinx.serialization.cbor/CborElement // kotlinx.serialization.cbor/getValue|getValue@kotlinx.serialization.cbor.CborMap(kotlin.String){}[0]
 final fun (kotlinx.serialization.cbor/CborString).kotlinx.serialization.cbor/copy(kotlin/String): kotlinx.serialization.cbor/CborString // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborString(kotlin.String){}[0]
-final fun (kotlinx.serialization.cbor/CborString).kotlinx.serialization.cbor/copy(kotlin/String, kotlin.collections/List<kotlin/ULong>): kotlinx.serialization.cbor/CborString // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborString(kotlin.String;kotlin.collections.List<kotlin.ULong>){}[0]
-final fun (kotlinx.serialization.cbor/CborString).kotlinx.serialization.cbor/copy(kotlin/String, kotlin/ULongArray...): kotlinx.serialization.cbor/CborString // kotlinx.serialization.cbor/copy|copy@kotlinx.serialization.cbor.CborString(kotlin.String;kotlin.ULongArray...){}[0]
-final fun <#A: kotlinx.serialization.cbor/CborElement> (#A).kotlinx.serialization.cbor/copy(kotlin/ULongArray...): #A // kotlinx.serialization.cbor/copy|copy@0:0(kotlin.ULongArray...){0§<kotlinx.serialization.cbor.CborElement>}[0]
-final fun <#A: kotlinx.serialization.cbor/CborPrimitive> (#A).kotlinx.serialization.cbor/copy(kotlin.collections/List<kotlin/ULong>): #A // kotlinx.serialization.cbor/copy|copy@0:0(kotlin.collections.List<kotlin.ULong>){0§<kotlinx.serialization.cbor.CborPrimitive>}[0]
+final fun <#A: kotlinx.serialization.cbor/CborElement> (#A).kotlinx.serialization.cbor/tagged(kotlin/ULongArray...): #A // kotlinx.serialization.cbor/tagged|tagged@0:0(kotlin.ULongArray...){0§<kotlinx.serialization.cbor.CborElement>}[0]
 final fun kotlinx.serialization.cbor/Cbor(kotlinx.serialization.cbor/Cbor = ..., kotlin/Function1<kotlinx.serialization.cbor/CborBuilder, kotlin/Unit>): kotlinx.serialization.cbor/Cbor // kotlinx.serialization.cbor/Cbor|Cbor(kotlinx.serialization.cbor.Cbor;kotlin.Function1<kotlinx.serialization.cbor.CborBuilder,kotlin.Unit>){}[0]
+final fun kotlinx.serialization.cbor/CborArray(): kotlinx.serialization.cbor/CborArray // kotlinx.serialization.cbor/CborArray|CborArray(){}[0]
 final fun kotlinx.serialization.cbor/CborInteger(kotlin/Long, kotlin/ULongArray...): kotlinx.serialization.cbor/CborInteger // kotlinx.serialization.cbor/CborInteger|CborInteger(kotlin.Long;kotlin.ULongArray...){}[0]
 final fun kotlinx.serialization.cbor/CborInteger(kotlin/ULong, kotlin/ULongArray...): kotlinx.serialization.cbor/CborInteger // kotlinx.serialization.cbor/CborInteger|CborInteger(kotlin.ULong;kotlin.ULongArray...){}[0]
+final fun kotlinx.serialization.cbor/CborMap(): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/CborMap|CborMap(){}[0]
+final fun kotlinx.serialization.cbor/CborMap(kotlin.collections/Map<kotlin/Long, kotlinx.serialization.cbor/CborElement>, kotlin.collections/List<kotlin/ULong>): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/CborMap|CborMap(kotlin.collections.Map<kotlin.Long,kotlinx.serialization.cbor.CborElement>;kotlin.collections.List<kotlin.ULong>){}[0]
+final fun kotlinx.serialization.cbor/CborMap(kotlin.collections/Map<kotlin/Long, kotlinx.serialization.cbor/CborElement>, kotlin/ULongArray...): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/CborMap|CborMap(kotlin.collections.Map<kotlin.Long,kotlinx.serialization.cbor.CborElement>;kotlin.ULongArray...){}[0]
+final fun kotlinx.serialization.cbor/CborMap(kotlin.collections/Map<kotlin/String, kotlinx.serialization.cbor/CborElement>, kotlin.collections/List<kotlin/ULong>): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/CborMap|CborMap(kotlin.collections.Map<kotlin.String,kotlinx.serialization.cbor.CborElement>;kotlin.collections.List<kotlin.ULong>){}[0]
+final fun kotlinx.serialization.cbor/CborMap(kotlin.collections/Map<kotlin/String, kotlinx.serialization.cbor/CborElement>, kotlin/ULongArray...): kotlinx.serialization.cbor/CborMap // kotlinx.serialization.cbor/CborMap|CborMap(kotlin.collections.Map<kotlin.String,kotlinx.serialization.cbor.CborElement>;kotlin.ULongArray...){}[0]
 final inline fun <#A: reified kotlin/Any?> (kotlinx.serialization.cbor/Cbor).kotlinx.serialization.cbor/decodeFromCborElement(kotlinx.serialization.cbor/CborElement): #A // kotlinx.serialization.cbor/decodeFromCborElement|decodeFromCborElement@kotlinx.serialization.cbor.Cbor(kotlinx.serialization.cbor.CborElement){0§<kotlin.Any?>}[0]
 final inline fun <#A: reified kotlin/Any?> (kotlinx.serialization.cbor/Cbor).kotlinx.serialization.cbor/encodeToCborElement(#A): kotlinx.serialization.cbor/CborElement // kotlinx.serialization.cbor/encodeToCborElement|encodeToCborElement@kotlinx.serialization.cbor.Cbor(0:0){0§<kotlin.Any?>}[0]

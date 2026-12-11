@@ -102,6 +102,7 @@ public sealed class Cbor(
      * @throws [SerializationException] if the given CBOR element is not a valid CBOR input for the type [T]
      * @throws [IllegalArgumentException] if the decoded input cannot be represented as a valid instance of type [T]
      */
+    @UnstableCborElementApi
     public fun <T> decodeFromCborElement(deserializer: DeserializationStrategy<T>, element: CborElement): T {
         val reader = CborReader(this, StructuredCborParser(element, configuration.verifyObjectTags))
         return reader.decodeSerializableValue(deserializer)
@@ -112,6 +113,7 @@ public sealed class Cbor(
      *
      * @throws [SerializationException] if the given value cannot be serialized to CBOR
      */
+    @UnstableCborElementApi
     public fun <T> encodeToCborElement(serializer: SerializationStrategy<T>, value: T): CborElement {
         val writer = StructuredCborWriter(this)
         writer.encodeSerializableValue(serializer, value)
@@ -125,6 +127,7 @@ public sealed class Cbor(
  *
  * @throws [SerializationException] if the given value cannot be serialized to CBOR.
  */
+@UnstableCborElementApi
 @ExperimentalSerializationApi
 public inline fun <reified T> Cbor.encodeToCborElement(value: T): CborElement =
     encodeToCborElement(serializersModule.serializer(), value)
@@ -136,6 +139,7 @@ public inline fun <reified T> Cbor.encodeToCborElement(value: T): CborElement =
  * @throws [SerializationException] if the given CBOR element is not a valid CBOR input for the type [T]
  * @throws [IllegalArgumentException] if the decoded input cannot be represented as a valid instance of type [T]
  */
+@UnstableCborElementApi
 @ExperimentalSerializationApi
 public inline fun <reified T> Cbor.decodeFromCborElement(element: CborElement): T =
     decodeFromCborElement(serializersModule.serializer(), element)

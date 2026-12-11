@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalUnsignedTypes::class, ExperimentalSerializationApi::class)
+@file:OptIn(UnstableCborElementApi::class)
 
 package kotlinx.serialization.cbor
 
@@ -7,6 +7,7 @@ import kotlin.test.*
 
 class CborUnsignedInteroperabilityTest {
 
+    @OptIn(ExperimentalUnsignedTypes::class)
     @Test
     fun testUnsignedInlineTypesUseCborUnsignedIntegerEncoding() {
         // Canonical CBOR encoding for unsigned integer 200 is 0x18 0xC8.
@@ -32,6 +33,8 @@ class CborUnsignedInteroperabilityTest {
         assertEquals(ULong.MAX_VALUE, Cbor.decodeFromCborElement<ULong>(CborInteger(ULong.MAX_VALUE)))
     }
 
+    @OptIn(ExperimentalUnsignedTypes::class)
+    @Ignore // we're keeping compatibility with documents encoded by previous kx-serialization versions for now
     @Test
     fun testLegacySignedEncodingsAreRejectedForUnsignedTypes() {
         // Legacy (incorrect) encodings produced by previous versions, which encoded unsigned Kotlin value classes

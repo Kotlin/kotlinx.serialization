@@ -24,8 +24,6 @@ public final class kotlinx/serialization/cbor/CborArray : kotlinx/serialization/
 	public static final field Companion Lkotlinx/serialization/cbor/CborArray$Companion;
 	public fun <init> (Ljava/util/List;Ljava/util/List;)V
 	public synthetic fun <init> (Ljava/util/List;[JLkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun <init> ([Lkotlinx/serialization/cbor/CborElement;Ljava/util/List;)V
-	public synthetic fun <init> ([Lkotlinx/serialization/cbor/CborElement;[JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun add (ILjava/lang/Object;)V
 	public fun add (ILkotlinx/serialization/cbor/CborElement;)V
 	public synthetic fun add (Ljava/lang/Object;)Z
@@ -71,8 +69,6 @@ public final class kotlinx/serialization/cbor/CborArray$Companion {
 
 public final class kotlinx/serialization/cbor/CborBoolean : kotlinx/serialization/cbor/CborPrimitive {
 	public static final field Companion Lkotlinx/serialization/cbor/CborBoolean$Companion;
-	public fun <init> (Lkotlinx/serialization/cbor/CborBoolean;Ljava/util/List;)V
-	public synthetic fun <init> (Lkotlinx/serialization/cbor/CborBoolean;[JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (ZLjava/util/List;)V
 	public synthetic fun <init> (Z[JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
@@ -166,43 +162,27 @@ public final class kotlinx/serialization/cbor/CborElement$Companion {
 }
 
 public final class kotlinx/serialization/cbor/CborElementKt {
+	public static final fun CborArray ()Lkotlinx/serialization/cbor/CborArray;
 	public static final fun CborInteger-SIFponk (J[J)Lkotlinx/serialization/cbor/CborInteger;
 	public static final fun CborInteger-ahITK_k (J[J)Lkotlinx/serialization/cbor/CborInteger;
+	public static final fun CborMapCopyLongMap (Lkotlinx/serialization/cbor/CborMap;Ljava/util/Map;)Lkotlinx/serialization/cbor/CborMap;
+	public static final fun CborMapCopyStringMap (Lkotlinx/serialization/cbor/CborMap;Ljava/util/Map;)Lkotlinx/serialization/cbor/CborMap;
+	public static final fun CborMapWithLongKeys (Ljava/util/Map;Ljava/util/List;)Lkotlinx/serialization/cbor/CborMap;
+	public static final fun CborMapWithLongKeys (Ljava/util/Map;[J)Lkotlinx/serialization/cbor/CborMap;
+	public static final fun CborMapWithStringKeys (Ljava/util/Map;Ljava/util/List;)Lkotlinx/serialization/cbor/CborMap;
+	public static final fun CborMapWithStringKeys (Ljava/util/Map;[J)Lkotlinx/serialization/cbor/CborMap;
+	public static final fun EmptyCborMap ()Lkotlinx/serialization/cbor/CborMap;
 	public static final fun copy (Lkotlinx/serialization/cbor/CborArray;Ljava/util/List;)Lkotlinx/serialization/cbor/CborArray;
-	public static final fun copy (Lkotlinx/serialization/cbor/CborArray;Ljava/util/List;Ljava/util/List;)Lkotlinx/serialization/cbor/CborArray;
-	public static final fun copy (Lkotlinx/serialization/cbor/CborArray;[Lkotlinx/serialization/cbor/CborElement;)Lkotlinx/serialization/cbor/CborArray;
-	public static final fun copy (Lkotlinx/serialization/cbor/CborArray;[Lkotlinx/serialization/cbor/CborElement;Ljava/util/List;)Lkotlinx/serialization/cbor/CborArray;
 	public static final fun copy (Lkotlinx/serialization/cbor/CborBoolean;Z)Lkotlinx/serialization/cbor/CborBoolean;
-	public static final fun copy (Lkotlinx/serialization/cbor/CborBoolean;ZLjava/util/List;)Lkotlinx/serialization/cbor/CborBoolean;
 	public static final fun copy (Lkotlinx/serialization/cbor/CborByteString;[B)Lkotlinx/serialization/cbor/CborByteString;
-	public static final fun copy (Lkotlinx/serialization/cbor/CborByteString;[BLjava/util/List;)Lkotlinx/serialization/cbor/CborByteString;
 	public static final fun copy (Lkotlinx/serialization/cbor/CborFloat;D)Lkotlinx/serialization/cbor/CborFloat;
-	public static final fun copy (Lkotlinx/serialization/cbor/CborFloat;DLjava/util/List;)Lkotlinx/serialization/cbor/CborFloat;
 	public static final fun copy (Lkotlinx/serialization/cbor/CborInteger;J)Lkotlinx/serialization/cbor/CborInteger;
-	public static final fun copy (Lkotlinx/serialization/cbor/CborInteger;JLjava/util/List;)Lkotlinx/serialization/cbor/CborInteger;
 	public static final fun copy (Lkotlinx/serialization/cbor/CborMap;Ljava/util/Map;)Lkotlinx/serialization/cbor/CborMap;
-	public static final fun copy (Lkotlinx/serialization/cbor/CborMap;Ljava/util/Map;Ljava/util/List;)Lkotlinx/serialization/cbor/CborMap;
-	public static final fun copy (Lkotlinx/serialization/cbor/CborPrimitive;Ljava/util/List;)Lkotlinx/serialization/cbor/CborPrimitive;
 	public static final fun copy (Lkotlinx/serialization/cbor/CborString;Ljava/lang/String;)Lkotlinx/serialization/cbor/CborString;
-	public static final fun copy (Lkotlinx/serialization/cbor/CborString;Ljava/lang/String;Ljava/util/List;)Lkotlinx/serialization/cbor/CborString;
-	public static final fun copy-32etgaw (Lkotlinx/serialization/cbor/CborInteger;JZLjava/util/List;)Lkotlinx/serialization/cbor/CborInteger;
-	public static final fun copy-FAj06BQ (Lkotlinx/serialization/cbor/CborInteger;JZ[J)Lkotlinx/serialization/cbor/CborInteger;
-	public static final fun copy-SIFponk (Lkotlinx/serialization/cbor/CborElement;[J)Lkotlinx/serialization/cbor/CborElement;
-	public static final fun copy-lhV857g (Lkotlinx/serialization/cbor/CborArray;Ljava/util/List;[J)Lkotlinx/serialization/cbor/CborArray;
-	public static final fun copy-lhV857g (Lkotlinx/serialization/cbor/CborArray;[Lkotlinx/serialization/cbor/CborElement;[J)Lkotlinx/serialization/cbor/CborArray;
-	public static final fun copy-lhV857g (Lkotlinx/serialization/cbor/CborBoolean;Z[J)Lkotlinx/serialization/cbor/CborBoolean;
-	public static final fun copy-lhV857g (Lkotlinx/serialization/cbor/CborByteString;[B[J)Lkotlinx/serialization/cbor/CborByteString;
-	public static final fun copy-lhV857g (Lkotlinx/serialization/cbor/CborFloat;D[J)Lkotlinx/serialization/cbor/CborFloat;
-	public static final fun copy-lhV857g (Lkotlinx/serialization/cbor/CborInteger;J[J)Lkotlinx/serialization/cbor/CborInteger;
-	public static final fun copy-lhV857g (Lkotlinx/serialization/cbor/CborMap;Ljava/util/Map;[J)Lkotlinx/serialization/cbor/CborMap;
-	public static final fun copy-lhV857g (Lkotlinx/serialization/cbor/CborString;Ljava/lang/String;[J)Lkotlinx/serialization/cbor/CborString;
 	public static final fun copy-z13BHRw (Lkotlinx/serialization/cbor/CborInteger;JZ)Lkotlinx/serialization/cbor/CborInteger;
-	public static final fun copyLongMap (Lkotlinx/serialization/cbor/CborMap;Ljava/util/Map;)Lkotlinx/serialization/cbor/CborMap;
-	public static final fun copyLongMapList (Lkotlinx/serialization/cbor/CborMap;Ljava/util/Map;Ljava/util/List;)Lkotlinx/serialization/cbor/CborMap;
-	public static final fun copyLongMapVarargs (Lkotlinx/serialization/cbor/CborMap;Ljava/util/Map;[J)Lkotlinx/serialization/cbor/CborMap;
-	public static final fun copyStringMap (Lkotlinx/serialization/cbor/CborMap;Ljava/util/Map;)Lkotlinx/serialization/cbor/CborMap;
-	public static final fun copyStringMapList (Lkotlinx/serialization/cbor/CborMap;Ljava/util/Map;Ljava/util/List;)Lkotlinx/serialization/cbor/CborMap;
-	public static final fun copyStringMapVarargs (Lkotlinx/serialization/cbor/CborMap;Ljava/util/Map;[J)Lkotlinx/serialization/cbor/CborMap;
+	public static final fun get (Lkotlinx/serialization/cbor/CborMap;I)Lkotlinx/serialization/cbor/CborElement;
+	public static final fun get (Lkotlinx/serialization/cbor/CborMap;J)Lkotlinx/serialization/cbor/CborElement;
+	public static final fun get (Lkotlinx/serialization/cbor/CborMap;Ljava/lang/String;)Lkotlinx/serialization/cbor/CborElement;
 	public static final fun getByte (Lkotlinx/serialization/cbor/CborInteger;)B
 	public static final fun getByteOrNull (Lkotlinx/serialization/cbor/CborInteger;)Ljava/lang/Byte;
 	public static final fun getInt (Lkotlinx/serialization/cbor/CborInteger;)I
@@ -211,6 +191,10 @@ public final class kotlinx/serialization/cbor/CborElementKt {
 	public static final fun getLongOrNull (Lkotlinx/serialization/cbor/CborInteger;)Ljava/lang/Long;
 	public static final fun getShort (Lkotlinx/serialization/cbor/CborInteger;)S
 	public static final fun getShortOrNull (Lkotlinx/serialization/cbor/CborInteger;)Ljava/lang/Short;
+	public static final fun getValue (Lkotlinx/serialization/cbor/CborMap;I)Lkotlinx/serialization/cbor/CborElement;
+	public static final fun getValue (Lkotlinx/serialization/cbor/CborMap;J)Lkotlinx/serialization/cbor/CborElement;
+	public static final fun getValue (Lkotlinx/serialization/cbor/CborMap;Ljava/lang/String;)Lkotlinx/serialization/cbor/CborElement;
+	public static final fun tagged-SIFponk (Lkotlinx/serialization/cbor/CborElement;[J)Lkotlinx/serialization/cbor/CborElement;
 }
 
 public abstract interface class kotlinx/serialization/cbor/CborEncoder : kotlinx/serialization/encoding/Encoder {
@@ -228,6 +212,7 @@ public final class kotlinx/serialization/cbor/CborEncoder$DefaultImpls {
 
 public final class kotlinx/serialization/cbor/CborFloat : kotlinx/serialization/cbor/CborPrimitive {
 	public static final field Companion Lkotlinx/serialization/cbor/CborFloat$Companion;
+	public fun <init> (DLjava/util/List;)V
 	public synthetic fun <init> (D[JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getValue ()D
@@ -241,6 +226,7 @@ public final class kotlinx/serialization/cbor/CborFloat$Companion {
 
 public final class kotlinx/serialization/cbor/CborInteger : kotlinx/serialization/cbor/CborPrimitive {
 	public static final field Companion Lkotlinx/serialization/cbor/CborInteger$Companion;
+	public synthetic fun <init> (JZLjava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (JZ[JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAbsoluteValue-s-VKNKU ()J
@@ -284,18 +270,12 @@ public final class kotlinx/serialization/cbor/CborMap : kotlinx/serialization/cb
 	public fun containsValue (Lkotlinx/serialization/cbor/CborElement;)Z
 	public final fun entrySet ()Ljava/util/Set;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun get (I)Lkotlinx/serialization/cbor/CborElement;
-	public final fun get (J)Lkotlinx/serialization/cbor/CborElement;
 	public final synthetic fun get (Ljava/lang/Object;)Ljava/lang/Object;
 	public final fun get (Ljava/lang/Object;)Lkotlinx/serialization/cbor/CborElement;
-	public final fun get (Ljava/lang/String;)Lkotlinx/serialization/cbor/CborElement;
 	public fun get (Lkotlinx/serialization/cbor/CborElement;)Lkotlinx/serialization/cbor/CborElement;
 	public fun getEntries ()Ljava/util/Set;
 	public fun getKeys ()Ljava/util/Set;
 	public fun getSize ()I
-	public final fun getValue (I)Lkotlinx/serialization/cbor/CborElement;
-	public final fun getValue (J)Lkotlinx/serialization/cbor/CborElement;
-	public final fun getValue (Ljava/lang/String;)Lkotlinx/serialization/cbor/CborElement;
 	public fun getValues ()Ljava/util/Collection;
 	public fun hashCode ()I
 	public fun isEmpty ()Z
@@ -321,10 +301,6 @@ public final class kotlinx/serialization/cbor/CborMap : kotlinx/serialization/cb
 }
 
 public final class kotlinx/serialization/cbor/CborMap$Companion {
-	public final fun invokeLong (Ljava/util/Map;Ljava/util/List;)Lkotlinx/serialization/cbor/CborMap;
-	public final fun invokeLongVarargs (Ljava/util/Map;[J)Lkotlinx/serialization/cbor/CborMap;
-	public final fun invokeString (Ljava/util/Map;Ljava/util/List;)Lkotlinx/serialization/cbor/CborMap;
-	public final fun invokeStringVarargs (Ljava/util/Map;[J)Lkotlinx/serialization/cbor/CborMap;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -360,6 +336,7 @@ public final class kotlinx/serialization/cbor/CborPrimitive$Companion {
 
 public final class kotlinx/serialization/cbor/CborString : kotlinx/serialization/cbor/CborPrimitive {
 	public static final field Companion Lkotlinx/serialization/cbor/CborString$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
 	public synthetic fun <init> (Ljava/lang/String;[JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getValue ()Ljava/lang/String;
@@ -405,9 +382,6 @@ public final class kotlinx/serialization/cbor/CborUndefined$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public abstract interface annotation class kotlinx/serialization/cbor/DelicateCborApi : java/lang/annotation/Annotation {
-}
-
 public abstract interface annotation class kotlinx/serialization/cbor/KeyTags : java/lang/annotation/Annotation {
 	public abstract fun tags ()[J
 }
@@ -424,6 +398,18 @@ public abstract interface annotation class kotlinx/serialization/cbor/ObjectTags
 public final synthetic class kotlinx/serialization/cbor/ObjectTags$Impl : kotlinx/serialization/cbor/ObjectTags {
 	public synthetic fun <init> ([JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final synthetic fun tags ()[J
+}
+
+public final class kotlinx/serialization/cbor/UnsafeCborByteStringOperations {
+	public static final field INSTANCE Lkotlinx/serialization/cbor/UnsafeCborByteStringOperations;
+	public final fun withCborByteStringBytes (Lkotlinx/serialization/cbor/CborByteString;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public final fun wrapByteArray-SIFponk ([B[J)Lkotlinx/serialization/cbor/CborByteString;
+}
+
+public abstract interface annotation class kotlinx/serialization/cbor/UnsafeCborElementApi : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class kotlinx/serialization/cbor/UnstableCborElementApi : java/lang/annotation/Annotation {
 }
 
 public abstract interface annotation class kotlinx/serialization/cbor/ValueTags : java/lang/annotation/Annotation {

@@ -85,6 +85,8 @@ internal sealed class AbstractCborWriter(
 
     protected var encodeByteArrayAsByteString = false
 
+    protected var encodeNumberAsUnsigned = false
+
     class Data(val bytes: ByteArrayOutput, var elementCount: Int)
 
     protected abstract fun getDestination(): ByteArrayOutput
@@ -108,17 +110,6 @@ internal sealed class AbstractCborWriter(
 
     override fun shouldEncodeElementDefault(descriptor: SerialDescriptor, index: Int): Boolean =
         cbor.configuration.encodeDefaults
-
-    override fun encodeInline(descriptor: SerialDescriptor): Encoder {
-        return when (descriptor.serialName) {
-            "kotlin.UByte",
-            "kotlin.UShort",
-            "kotlin.UInt",
-            "kotlin.ULong",
-            -> UnsignedInlineEncoder(this)
-            else -> super.encodeInline(descriptor)
-        }
-    }
 
     protected abstract fun incrementChildren()
 
@@ -148,24 +139,44 @@ internal sealed class AbstractCborWriter(
 
     override fun encodeByte(value: Byte) {
         onDataItemEncoded()
-        getDestination().encodeNumber(value.toLong())
+        if (encodeNumberAsUnsigned) {
+            encodeNumberAsUnsigned = false
+            getDestination().encodeUnsignedNumber(value.toUByte().toULong())
+        } else {
+            getDestination().encodeNumber(value.toLong())
+        }
     }
 
 
     override fun encodeShort(value: Short) {
         onDataItemEncoded()
-        getDestination().encodeNumber(value.toLong())
+        if (encodeNumberAsUnsigned) {
+            encodeNumberAsUnsigned = false
+            getDestination().encodeUnsignedNumber(value.toUShort().toULong())
+        } else {
+            getDestination().encodeNumber(value.toLong())
+        }
     }
 
     override fun encodeInt(value: Int) {
         onDataItemEncoded()
-        getDestination().encodeNumber(value.toLong())
+        if (encodeNumberAsUnsigned) {
+            encodeNumberAsUnsigned = false
+            getDestination().encodeUnsignedNumber(value.toUInt().toULong())
+        } else {
+            getDestination().encodeNumber(value.toLong())
+        }
     }
 
 
     override fun encodeLong(value: Long) {
         onDataItemEncoded()
-        getDestination().encodeNumber(value)
+        if (encodeNumberAsUnsigned) {
+            encodeNumberAsUnsigned = false
+            getDestination().encodeUnsignedNumber(value.toULong())
+        } else {
+            getDestination().encodeNumber(value)
+        }
     }
 
     final override fun encodeRawNumber(value: Long) = encodeLong(value)
@@ -198,6 +209,11 @@ internal sealed class AbstractCborWriter(
     ) {
         onDataItemEncoded()
         getDestination().encodeString(enumDescriptor.getElementName(index))
+    }
+
+    override fun encodeInline(descriptor: SerialDescriptor): Encoder {
+        encodeNumberAsUnsigned = descriptor.isUnsignedNumber
+        return this
     }
 
     override fun encodeElement(descriptor: SerialDescriptor, index: Int): Boolean {
@@ -261,7 +277,8 @@ internal class IndefiniteLengthCborWriter(cbor: Cbor, private val output: ByteAr
     override fun getDestination(): ByteArrayOutput = output
 
 
-    override fun incrementChildren() {/*NOOP*/
+    override fun incrementChildren() {
+        // NOOP
     }
 
     override fun encodeTagsImpl(tags: ULongArray) = tags.forEach { getDestination().encodeTag(it) }
@@ -269,6 +286,7 @@ internal class IndefiniteLengthCborWriter(cbor: Cbor, private val output: ByteAr
 }
 
 // optimized indefinite length encoder
+@UnstableCborElementApi
 internal class StructuredCborWriter(cbor: Cbor) : AbstractCborWriter(cbor) {
 
     /**
@@ -301,18 +319,18 @@ internal class StructuredCborWriter(cbor: Cbor) : AbstractCborWriter(cbor) {
                         "Implementation error: map element list must contain alternating keys and values, but had odd size ${elements.size}."
                     }
                     buildMap(elements.size / 2) {
-                        for (index in 0 until elements.size step 2) {
+                        for (index in elements.indices step 2) {
                             put(elements[index], elements[index + 1])
                         }
                     }
                 } else {
-                    mapOf()
+                    mapOf<CborElement, CborElement>()
                 },
                 tags = tags
             )
 
             is Root -> elements.first().also {
-                @OptIn(DelicateCborApi::class)
+                @OptIn(UnsafeCborElementApi::class)
                 it.rawTags += tags
             }
 
@@ -561,7 +579,10 @@ internal fun ByteArrayOutput.encodeBoolean(value: Boolean) = write(if (value) TR
 
 internal fun ByteArrayOutput.encodeNumber(value: Long) = write(composeNumber(value))
 
+internal fun ByteArrayOutput.encodeUnsignedNumber(value: ULong) = write(composePositive(value))
+
 internal fun ByteArrayOutput.encodeNegative(value: ULong) = write(composeNegativeULong(value))
+
 internal fun ByteArrayOutput.encodePositive(value: ULong) = write(composePositive(value))
 
 internal fun ByteArrayOutput.encodeByteString(data: ByteArray) {

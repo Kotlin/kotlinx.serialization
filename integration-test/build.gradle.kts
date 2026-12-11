@@ -46,7 +46,7 @@ kotlin {
     }
     @OptIn(ExperimentalWasmDsl::class)
     wasmWasi {
-        nodejs()
+        wasmtime()
     }
     jvm()
     @Suppress("DEPRECATION", "DEPRECATION_ERROR")
