@@ -5,6 +5,7 @@ package kotlinx.serialization.cbor
 
 import kotlinx.serialization.*
 import kotlinx.serialization.cbor.internal.*
+import kotlin.collections.emptyList
 import kotlin.jvm.*
 
 @OptIn(ExperimentalUnsignedTypes::class)
@@ -14,6 +15,9 @@ internal val EMPTY_TAGS: ULongArray = ULongArray(0)
  * Class representing single CBOR element.
  * Can be [CborPrimitive], [CborMap] or [CborArray].
  *
+ * [CborElement] encapsulates both its value and tags wrapping it in a serialized CBOR document.
+ * As a result, two elements representing the same value but with different tags are considered different.
+ *
  * [CborElement.toString] properly prints CBOR tree as a human-readable representation.
  * Whole hierarchy is serializable, but only when used with [Cbor] as [CborElement] is purely CBOR-specific structure
  * which has meaningful schemaless semantics only for CBOR.
@@ -22,16 +26,7 @@ internal val EMPTY_TAGS: ULongArray = ULongArray(0)
  */
 @ExperimentalSerializationApi
 @Serializable(with = CborElementSerializer::class)
-public sealed class CborElement(
-    /**
-     * CBOR tags associated with this element.
-     * Tags are optional semantic tagging of other major types (major type 6).
-     * See [RFC 8949 3.4. Tagging of Items](https://datatracker.ietf.org/doc/html/rfc8949#name-tagging-of-items).
-     */
-    @OptIn(ExperimentalUnsignedTypes::class)
-    tags: ULongArray = EMPTY_TAGS
-
-) {
+public sealed class CborElement(tags: ULongArray = EMPTY_TAGS) {
 
     @OptIn(ExperimentalUnsignedTypes::class)
     @UnsafeCborElementApi
@@ -43,7 +38,6 @@ public sealed class CborElement(
      * See [RFC 8949 3.4. Tagging of Items](https://datatracker.ietf.org/doc/html/rfc8949#name-tagging-of-items).
      */
     public val tags: List<ULong> by lazy { rawTags.toList() }
-
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -57,7 +51,6 @@ public sealed class CborElement(
     override fun hashCode(): Int {
         return rawTags.contentHashCode()
     }
-
 }
 
 /**
@@ -84,6 +77,8 @@ public class CborInteger(
     public val isPositive: Boolean,
     vararg tags: ULong
 ) : CborPrimitive(tags) {
+    public constructor(absoluteValue: ULong, isPositive: Boolean, tags: List<ULong>) : this(absoluteValue, isPositive, *tags.toULongArray())
+
     init {
         checkInvariants(isPositive, absoluteValue)
     }
@@ -241,6 +236,8 @@ public class CborFloat(
     public val value: Double,
     vararg tags: ULong
 ) : CborPrimitive(tags) {
+    public constructor(value: Double, tags: List<ULong>) : this(value, *tags.toULongArray())
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is CborFloat) return false
@@ -268,6 +265,8 @@ public class CborString(
     public val value: String,
     vararg tags: ULong
 ) : CborPrimitive(tags) {
+    public constructor(value: String, tags: List<ULong>) : this(value, *tags.toULongArray())
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is CborString) return false
@@ -296,15 +295,6 @@ public class CborBoolean(
 ) : CborPrimitive(tags) {
 
     public constructor(value: Boolean, tags: List<ULong>) : this(value, *(tags.toULongArray()))
-
-    /**
-     * Creates a [CborBoolean] from the provided [CborBoolean]'s [value], and the specified [tags].
-     *
-     * @param value The [CborBoolean] instance whose boolean value is used to initialize this object.
-     * @param tags A list of tags to be set with the new instance.
-     */
-    public constructor(value: CborBoolean, tags: List<ULong>) : this(value.value, *(tags.toULongArray()))
-    public constructor(value: CborBoolean, vararg tags: ULong) : this(value.value, *tags)
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -416,6 +406,9 @@ public class CborUndefined(vararg tags: ULong) : CborPrimitive(tags) {
  *
  * Since this class also implements [Map] interface, you can use
  * traditional methods like [Map.get] or [Map.getValue] to obtain CBOR elements.
+ *
+ * Note, however, that equality of [CborElement]s also depends on their tags, so if the map's key has tags,
+ * a corresponding value will only be found if an element passed to [get] or [getValue] has the same tags.
  */
 @ExperimentalSerializationApi
 @Serializable(with = CborMapSerializer::class)
@@ -423,11 +416,12 @@ public class CborMap(
     private val content: Map<CborElement, CborElement>,
     vararg tags: ULong
 ) : CborElement(tags), Map<CborElement, CborElement> by content {
-
     public constructor(content: Map<CborElement, CborElement>, tags: List<ULong>) : this(
         content,
         *(tags.toULongArray())
     )
+
+    internal constructor(content: Map<CborElement, CborElement>, tags: ULongArray, disambiguationToken: Any?) : this(content, *tags)
 
     public override fun equals(other: Any?): Boolean =
         other is CborMap && other.content == content && other.rawTags.contentEquals(rawTags)
@@ -440,37 +434,98 @@ public class CborMap(
             "content=$content" +
             ")"
     }
-
-    public operator fun get(key: String): CborElement? = content[CborString(key)]
-    public fun getValue(key: String): CborElement = content.getValue(CborString(key))
-
-    public operator fun get(key: Long): CborElement? = content[CborInteger(key)]
-    public fun getValue(key: Long): CborElement = content.getValue(CborInteger(key))
-
-    public operator fun get(key: Int): CborElement? = content[CborInteger(key.toLong())]
-    public fun getValue(key: Int): CborElement = content.getValue(CborInteger(key.toLong()))
-
-    public companion object {
-        //these are inside the companion to avoid name clashes on the JVM
-
-        @JvmName("invokeString")
-        public operator fun invoke(content: Map<String, CborElement>, tags: List<ULong>): CborMap =
-            CborMap(content.mapKeys { (k, _) -> CborString(k) }, *(tags.toULongArray()))
-
-        @JvmName("invokeLong")
-        public operator fun invoke(content: Map<Long, CborElement>, tags: List<ULong>): CborMap =
-            CborMap(content.mapKeys { (k, _) -> CborInteger(k) }, *(tags.toULongArray()))
-
-        @JvmName("invokeStringVarargs")
-        public operator fun invoke(content: Map<String, CborElement>, vararg tags: ULong): CborMap =
-            CborMap(content.mapKeys { (k, _) -> CborString(k) }, *tags)
-
-        @JvmName("invokeLongVarargs")
-        public operator fun invoke(content: Map<Long, CborElement>, vararg tags: ULong): CborMap =
-            CborMap(content.mapKeys { (k, _) -> CborInteger(k) }, *tags)
-    }
-
 }
+
+/**
+ * Returns a value corresponding to a tag-less [CborInteger] representing the specified [key],
+ * or `null` if CborMap does not contain such a key.
+ */
+@ExperimentalSerializationApi
+public operator fun CborMap.get(key: Int): CborElement? = this[CborInteger(key.toLong())]
+
+/**
+ * Return a value corresponding to a tag-less [CborInteger] representing the specified [key],
+ * or throws an exception if CborMap does not contain such a key.
+ *
+ * @throws NoSuchElementException when the CborMap doesn't contain a value for the specified key.
+ */
+@ExperimentalSerializationApi
+public fun CborMap.getValue(key: Int): CborElement = this.getValue(CborInteger(key.toLong()))
+
+/**
+ * Returns a value corresponding to a tag-less [CborInteger] representing the specified [key],
+ * or `null` if CborMap does not contain such a key.
+ */
+@ExperimentalSerializationApi
+public operator fun CborMap.get(key: Long): CborElement? = this[CborInteger(key)]
+
+/**
+ * Return a value corresponding to a tag-less [CborInteger] representing the specified [key],
+ * or throws an exception if CborMap does not contain such a key.
+ *
+ * @throws NoSuchElementException when the CborMap doesn't contain a value for the specified key.
+ */
+@ExperimentalSerializationApi
+public fun CborMap.getValue(key: Long): CborElement = this.getValue(CborInteger(key))
+
+/**
+ * Returns a value corresponding to a tag-less [CborInteger] representing the specified [key],
+ * or `null` if CborMap does not contain such a key.
+ */
+@ExperimentalSerializationApi
+public operator fun CborMap.get(key: String): CborElement? = this[CborString(key)]
+
+/**
+ * Return a value corresponding to a tag-less [CborInteger] representing the specified [key],
+ * or throws an exception if CborMap does not contain such a key.
+ *
+ * @throws NoSuchElementException when the CborMap doesn't contain a value for the specified key.
+ */
+@ExperimentalSerializationApi
+public fun CborMap.getValue(key: String): CborElement = this.getValue(CborString(key))
+
+/**
+ * Creates an empty [CborMap] without any tags.
+ */
+@ExperimentalSerializationApi
+@JvmName("EmptyCborMap")
+public fun CborMap(): CborMap = CborMap(emptyMap(), EMPTY_TAGS, null)
+
+/**
+ * Creates a [CborMap] with the specified [content] and [tags].
+ * [content] keys are transformed into [CborElement] during construction.
+ */
+@ExperimentalSerializationApi
+@JvmName("CborMapWithStringKeys")
+public fun CborMap(content: Map<String, CborElement>, tags: List<ULong>): CborMap =
+    CborMap(content.mapKeys { (k, _) -> CborString(k) }, tags.toULongArray(), null)
+
+/**
+ * Creates a [CborMap] with the specified [content] and [tags].
+ * [content] keys are transformed into [CborElement] during construction.
+ */
+@ExperimentalSerializationApi
+@JvmName("CborMapWithLongKeys")
+public fun CborMap(content: Map<Long, CborElement>, tags: List<ULong>): CborMap =
+    CborMap(content.mapKeys { (k, _) -> CborInteger(k) }, tags.toULongArray(), null)
+
+/**
+ * Creates a [CborMap] with the specified [content] and [tags].
+ * [content] keys are transformed into [CborElement] during construction.
+ */
+@ExperimentalSerializationApi
+@JvmName("CborMapWithStringKeys")
+public fun CborMap(content: Map<String, CborElement>, vararg tags: ULong): CborMap =
+    CborMap(content.mapKeys { (k, _) -> CborString(k) }, tags, null)
+
+/**
+ * Creates a [CborMap] with the specified [content] and [tags].
+ * [content] keys are transformed into [CborElement] during construction.
+ */
+@ExperimentalSerializationApi
+@JvmName("CborMapWithLongKeys")
+public fun CborMap(content: Map<Long, CborElement>, vararg tags: ULong): CborMap =
+    CborMap(content.mapKeys { (k, _) -> CborInteger(k) }, tags, null)
 
 /**
  * Class representing CBOR array consisting of CBOR elements.
@@ -486,8 +541,6 @@ public class CborArray(
 ) : CborElement(tags), List<CborElement> by content {
 
     public constructor(content: List<CborElement>, tags: List<ULong>) : this(content, *(tags.toULongArray()))
-    public constructor(content: Array<CborElement>, vararg  tags: ULong) : this(content.toList(), *tags)
-    public constructor(content: Array<CborElement>, tags: List<ULong>) : this(content, *(tags.toULongArray()))
 
     public override fun equals(other: Any?): Boolean =
         other is CborArray && other.content == content && other.rawTags.contentEquals(rawTags)
@@ -500,15 +553,20 @@ public class CborArray(
             "content=$content" +
             ")"
     }
-
 }
 
 /**
- * Creates a copy of this [CborPrimitive] with the specified [tags], discarding any existing tags.
+ * Creates an empty [CborArray] without any tags.
+ */
+@ExperimentalSerializationApi
+public fun CborArray(): CborArray = CborArray(emptyList())
+
+/**
+ * Creates a copy of this [CborElement] with the specified [tags], discarding any existing tags.
  */
 @ExperimentalSerializationApi
 @Suppress("UNCHECKED_CAST")
-public fun <T : CborElement> T.copy(vararg tags: ULong): T =
+public fun <T : CborElement> T.tagged(vararg tags: ULong): T =
     when (this) {
         is CborBoolean -> CborBoolean(value, *tags)
         is CborByteString -> CborByteString(bytes, null, *tags)
@@ -522,160 +580,89 @@ public fun <T : CborElement> T.copy(vararg tags: ULong): T =
     } as T
 
 /**
- * Creates a copy of this [CborPrimitive] with the specified [tags], discarding any existing tags.
+ * Creates copy of this [CborBoolean] with the specified [value], copying all tags.
+ *
+ * To override tags, use [tagged].
  */
 @ExperimentalSerializationApi
-public fun <T : CborPrimitive> T.copy(tags: List<ULong>): T = copy(*tags.toULongArray())
-
-
-/*START BOOLEAN*/
-/** Creates copy of this [CborBoolean] with the specified [value], copying all tags.*/
-@ExperimentalSerializationApi
 public fun CborBoolean.copy(value: Boolean): CborBoolean = CborBoolean(value, *(rawTags.copyOf()))
-/** Creates copy of this [CborBoolean] with the specified [value] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborBoolean.copy(value: Boolean, vararg tags: ULong): CborBoolean = CborBoolean(value, *tags)
-/** Creates copy of this [CborBoolean] with the specified [value] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborBoolean.copy(value: Boolean, tags: List<ULong>): CborBoolean = copy(value, *tags.toULongArray())
-/*END BOOLEAN*/
 
-/*START INTEGER*/
-/** Creates copy of this [CborInteger] with the specified [value], copying all tags.*/
+/**
+ * Creates copy of this [CborInteger] with the specified [value], copying all tags.
+ *
+ * To override tags, use [tagged].
+ */
 @ExperimentalSerializationApi
 public fun CborInteger.copy(value: Long): CborInteger = CborInteger(value, *(rawTags.copyOf()))
-/** Creates copy of this [CborInteger] with the specified [value] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborInteger.copy(value: Long, vararg tags: ULong): CborInteger = CborInteger(value, *tags)
-/** Creates copy of this [CborInteger] with the specified [value] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborInteger.copy(value: Long, tags: List<ULong>): CborInteger = copy(value, *tags.toULongArray())
 
-/** Creates copy of this [CborInteger] with the specified [absoluteValue] and [isPositive], copying all tags.*/
+/**
+ * Creates copy of this [CborInteger] with the specified [absoluteValue] and [isPositive], copying all tags.
+ *
+ * To override tags, use [tagged].
+ */
 @ExperimentalSerializationApi
 public fun CborInteger.copy(absoluteValue: ULong, isPositive: Boolean): CborInteger =
     CborInteger(absoluteValue, isPositive, *(rawTags.copyOf()))
-/** Creates copy of this [CborInteger] with the specified [absoluteValue], [isPositive] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborInteger.copy(absoluteValue: ULong, isPositive: Boolean, vararg tags: ULong): CborInteger =
-    CborInteger(absoluteValue, isPositive, *tags)
-/** Creates copy of this [CborInteger] with the specified [absoluteValue], [isPositive] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborInteger.copy(absoluteValue: ULong, isPositive: Boolean, tags: List<ULong>): CborInteger =
-    copy(absoluteValue, isPositive, *tags.toULongArray())
-/*END INTEGER*/
 
-/*START FLOAT*/
-/** Creates copy of this [CborFloat] with the specified [value], copying all tags.*/
+/**
+ * Creates copy of this [CborFloat] with the specified [value], copying all tags.
+ *
+ * To override tags, use [tagged].
+ */
 @ExperimentalSerializationApi
 public fun CborFloat.copy(value: Double): CborFloat = CborFloat(value, *(rawTags.copyOf()))
-/** Creates copy of this [CborFloat] with the specified [value] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborFloat.copy(value: Double, vararg tags: ULong): CborFloat = CborFloat(value, *tags)
-/** Creates copy of this [CborFloat] with the specified [value] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborFloat.copy(value: Double, tags: List<ULong>): CborFloat = copy(value, *tags.toULongArray())
-/*END FLOAT*/
 
-/*START STRING*/
-/** Creates copy of this [CborString] with the specified [value], copying all tags.*/
+/**
+ * Creates copy of this [CborString] with the specified [value], copying all tags.
+ *
+ * To override tags, use [tagged].
+ */
 @ExperimentalSerializationApi
 public fun CborString.copy(value: String): CborString = CborString(value, *(rawTags.copyOf()))
-/** Creates copy of this [CborString] with the specified [value] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborString.copy(value: String, vararg tags: ULong): CborString = CborString(value, *tags)
-/** Creates copy of this [CborString] with the specified [value] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborString.copy(value: String, tags: List<ULong>): CborString = copy(value, *tags.toULongArray())
-/*END STRING*/
 
-/*START BYTE STRING*/
-/** Creates copy of this [CborByteString] with the specified [bytes], copying all tags.*/
+/**
+ * Creates copy of this [CborByteString] with the specified [bytes], copying all tags.
+ *
+ * To override tags, use [tagged].
+ */
 @ExperimentalSerializationApi
 public fun CborByteString.copy(bytes: ByteArray): CborByteString = CborByteString(bytes, *(rawTags.copyOf()))
-/** Creates copy of this [CborByteString] with the specified [bytes] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborByteString.copy(bytes: ByteArray, vararg tags: ULong): CborByteString = CborByteString(bytes, *tags)
-/** Creates copy of this [CborByteString] with the specified [bytes] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborByteString.copy(bytes: ByteArray, tags: List<ULong>): CborByteString =
-    copy(bytes, *tags.toULongArray())
-/*END BYTE STRING*/
 
-
-/*START MAP*/
-/** Creates copy of this [CborMap] with the specified [content], copying all tags.*/
+/**
+ * Creates copy of this [CborMap] with the specified [content], copying all tags.
+ *
+ * To override tags, use [tagged].
+ */
 @ExperimentalSerializationApi
 public fun CborMap.copy(content: Map<CborElement, CborElement>): CborMap = CborMap(content, *(rawTags.copyOf()))
-/** Creates copy of this [CborMap] with the specified [content] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborMap.copy(content: Map<CborElement, CborElement>, vararg tags: ULong): CborMap = CborMap(content, *tags)
-/** Creates copy of this [CborMap] with the specified [content] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborMap.copy(content: Map<CborElement, CborElement>, tags: List<ULong>): CborMap =
-    copy(content, *tags.toULongArray())
 
-/** Creates copy of this [CborMap] with the specified [content], copying all tags.*/
+/**
+ * Creates copy of this [CborMap] with the specified [content], copying all tags.
+ *
+ * To override tags, use [tagged].
+ */
 @ExperimentalSerializationApi
-@JvmName("copyStringMap")
+@JvmName("CborMapCopyStringMap")
 public fun CborMap.copy(content: Map<String, CborElement>): CborMap =
-    CborMap(content.mapKeys { (k, _) -> CborString(k) }, *(rawTags.copyOf()))
+    CborMap(content.mapKeys { (k, _) -> CborString(k) }, rawTags.copyOf(), null)
 
-/** Creates copy of this [CborMap] with the specified [content] and [tags].*/
+/**
+ * Creates copy of this [CborMap] with the specified [content], copying all tags.
+ *
+ * To override tags, use [tagged].
+ */
 @ExperimentalSerializationApi
-@JvmName("copyStringMapVarargs")
-public fun CborMap.copy(content: Map<String, CborElement>, vararg tags: ULong): CborMap =
-    CborMap(content.mapKeys { (k, _) -> CborString(k) }, *tags)
-
-/** Creates copy of this [CborMap] with the specified [content] and [tags].*/
-@ExperimentalSerializationApi
-@JvmName("copyStringMapList")
-public fun CborMap.copy(content: Map<String, CborElement>, tags: List<ULong>): CborMap =
-    copy(content, *tags.toULongArray())
-
-/** Creates copy of this [CborMap] with the specified [content], copying all tags.*/
-@ExperimentalSerializationApi
-@JvmName("copyLongMap")
+@JvmName("CborMapCopyLongMap")
 public fun CborMap.copy(content: Map<Long, CborElement>): CborMap =
-    CborMap(content.mapKeys { (k, _) -> CborInteger(k) }, *(rawTags.copyOf()))
+    CborMap(content.mapKeys { (k, _) -> CborInteger(k) }, rawTags.copyOf(), null)
 
-/** Creates copy of this [CborMap] with the specified [content] and [tags].*/
-@ExperimentalSerializationApi
-@JvmName("copyLongMapVarargs")
-public fun CborMap.copy(content: Map<Long, CborElement>, vararg tags: ULong): CborMap =
-    CborMap(content.mapKeys { (k, _) -> CborInteger(k) }, *tags)
-
-/** Creates copy of this [CborMap] with the specified [content] and [tags].*/
-@ExperimentalSerializationApi
-@JvmName("copyLongMapList")
-public fun CborMap.copy(content: Map<Long, CborElement>, tags: List<ULong>): CborMap =
-    copy(content, *tags.toULongArray())
-/*END MAP*/
-
-
-/*START ARRAY*/
-/** Creates copy of this [CborArray] with the specified [content], copying all tags.*/
+/**
+ * Creates copy of this [CborArray] with the specified [content], copying all tags.
+ *
+ * To override tags, use [tagged].
+ */
 @ExperimentalSerializationApi
 public fun CborArray.copy(content: List<CborElement>): CborArray = CborArray(content, *(rawTags.copyOf()))
-/** Creates copy of this [CborArray] with the specified [content] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborArray.copy(content: List<CborElement>, vararg tags: ULong): CborArray = CborArray(content, *tags)
-/** Creates copy of this [CborArray] with the specified [content] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborArray.copy(content: List<CborElement>, tags: List<ULong>): CborArray =
-    copy(content, *tags.toULongArray())
-
-/** Creates copy of this [CborArray] with the specified [content], copying all tags.*/
-@ExperimentalSerializationApi
-public fun CborArray.copy(content: Array<CborElement>): CborArray = CborArray(content, *(rawTags.copyOf()))
-/** Creates copy of this [CborArray] with the specified [content] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborArray.copy(content: Array<CborElement>, vararg tags: ULong): CborArray = CborArray(content, *tags)
-/** Creates copy of this [CborArray] with the specified [content] and [tags].*/
-@ExperimentalSerializationApi
-public fun CborArray.copy(content: Array<CborElement>, tags: List<ULong>): CborArray =
-    copy(content, *tags.toULongArray())
-/*END ARRAY*/
 
 @UnsafeCborElementApi
 @ExperimentalSerializationApi

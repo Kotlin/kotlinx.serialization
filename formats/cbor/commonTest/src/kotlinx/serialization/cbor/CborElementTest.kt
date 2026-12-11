@@ -797,7 +797,7 @@ class CborElementTest {
 
     @Test
     fun testCborMapTagsRespectPositionWhenUsedAsMapKey() {
-        val element = CborMap(mapOf(CborMap(emptyMap(), 1u) to CborBoolean(true, 2u)))
+        val element = CborMap(mapOf(CborMap().tagged(1u) to CborBoolean(true, 2u)))
 
         assertEquals("bfbffff5ff", cbor.encodeToHexString(CborElement.serializer(), element))
         assertEquals(
@@ -884,7 +884,7 @@ class CborElementTest {
             CborNull(1u) to CborNull(),
             CborUndefined(1u) to CborUndefined(),
             CborArray(listOf(CborInteger(4)), 1u) to CborArray(listOf(CborInteger(4))),
-            CborMap(emptyMap(), 1u) to CborMap(emptyMap()),
+            CborMap().tagged(1u) to CborMap(),
         )
         val tagged = CborMap(taggedKeys.associate { (key, _) -> key to CborBoolean(true) })
         val untagged = CborMap(taggedKeys.associate { (_, key) -> key to CborBoolean(true) })

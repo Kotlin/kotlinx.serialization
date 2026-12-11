@@ -208,10 +208,10 @@ class CborElementEqualityTest {
 
     @Test
     fun testEmptyCollectionsEquality() {
-        val emptyList1 = CborArray(emptyList())
-        val emptyList2 = CborArray(emptyList())
-        val emptyMap1 = CborMap(emptyMap())
-        val emptyMap2 = CborMap(emptyMap())
+        val emptyList1 = CborArray()
+        val emptyList2 = CborArray()
+        val emptyMap1 = CborMap()
+        val emptyMap2 = CborMap()
 
         assertEquals(emptyList1, emptyList2)
         assertEquals(emptyList1.hashCode(), emptyList2.hashCode())

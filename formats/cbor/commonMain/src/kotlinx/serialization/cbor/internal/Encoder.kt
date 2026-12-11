@@ -277,7 +277,8 @@ internal class IndefiniteLengthCborWriter(cbor: Cbor, private val output: ByteAr
     override fun getDestination(): ByteArrayOutput = output
 
 
-    override fun incrementChildren() {/*NOOP*/
+    override fun incrementChildren() {
+        // NOOP
     }
 
     override fun encodeTagsImpl(tags: ULongArray) = tags.forEach { getDestination().encodeTag(it) }
@@ -317,12 +318,12 @@ internal class StructuredCborWriter(cbor: Cbor) : AbstractCborWriter(cbor) {
                         "Implementation error: map element list must contain alternating keys and values, but had odd size ${elements.size}."
                     }
                     buildMap(elements.size / 2) {
-                        for (index in 0 until elements.size step 2) {
+                        for (index in elements.indices step 2) {
                             put(elements[index], elements[index + 1])
                         }
                     }
                 } else {
-                    mapOf()
+                    mapOf<CborElement, CborElement>()
                 },
                 tags = tags
             )
