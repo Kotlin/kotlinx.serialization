@@ -37,9 +37,7 @@ so do familiarize yourself with the following guidelines.
   * The `dev` branch is pushed to the `master` branch during release.
   * Documentation in markdown files can be updated directly in the `master` branch, 
     unless the documentation is in the source code, and the patch changes line numbers.
-* If you fix documentation:
-  * If you plan extensive rewrites/additions to the docs, then please [contact the maintainers](#contacting-maintainers)
-    to coordinate the work in advance.    
+* If you plan extensive rewrites/additions to the [docs](docs-website), then please [contact the maintainers](#contacting-maintainers) to coordinate the work in advance.    
 * If you make any code changes:
   * Follow the [Kotlin Coding Conventions](https://kotlinlang.org/docs/reference/coding-conventions.html). 
     * Use 4 spaces for indentation. 
