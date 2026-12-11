@@ -11,10 +11,12 @@ import kotlinx.serialization.cbor.*
 import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 import kotlinx.serialization.modules.*
+import kotlin.also
 
 internal open class CborReader(override val cbor: Cbor, internal val parser: CborParser) : AbstractDecoder(),
     CborDecoder {
 
+    @UnstableCborElementApi
     override fun decodeCborElement(): CborElement =
         when (parser) {
             is StreamingCborParser -> CborTreeReader(cbor.configuration, parser).read()
@@ -56,6 +58,7 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
         return re
     }
 
+    @OptIn(UnstableCborElementApi::class)
     override fun endStructure(descriptor: SerialDescriptor) {
         if (!finiteMode || parser is StructuredCborParser) parser.end()
     }
@@ -120,7 +123,7 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
         return if (deserializer is CborSerializer) {
             val collectedTags = parser.processTags(tags) ?: EMPTY_TAGS
             deserializer.deserialize(this).also { value ->
-                @OptIn(UnsafeCborElementApi::class)
+                @OptIn(UnsafeCborElementApi::class, UnstableCborElementApi::class)
                 (value as? CborElement)?.rawTags = collectedTags
             }
         } else if ((decodeByteArrayAsByteString || cbor.configuration.alwaysUseByteString)
@@ -701,6 +704,7 @@ private fun Iterable<ByteArray>.flatten(): ByteArray {
  * Works for single elements (where current is directly set to the element) and for collections (where current
  * will be first set after `startMap` or `startArray`
  */
+@UnstableCborElementApi
 internal class PeekingIterator private constructor(
     internal val isStructure: Boolean,
     private val iter: ListIterator<CborElement>
@@ -731,6 +735,7 @@ internal class PeekingIterator private constructor(
  * Closely mirrors the behaviour of [StreamingCborParser], so the
  * [CborDecoder] can remain largely unchanged.
  */
+@UnstableCborElementApi
 internal class StructuredCborParser(internal val element: CborElement, private val verifyObjectTags: Boolean) :
     CborParser {
 

@@ -286,6 +286,7 @@ internal class IndefiniteLengthCborWriter(cbor: Cbor, private val output: ByteAr
 }
 
 // optimized indefinite length encoder
+@UnstableCborElementApi
 internal class StructuredCborWriter(cbor: Cbor) : AbstractCborWriter(cbor) {
 
     /**

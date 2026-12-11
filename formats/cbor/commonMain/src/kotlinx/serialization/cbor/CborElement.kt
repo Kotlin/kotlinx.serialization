@@ -1,3 +1,7 @@
+/*
+ * Copyright 2017-2026 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license.
+ */
+
 @file:Suppress("unused")
 @file:OptIn(ExperimentalUnsignedTypes::class, UnsafeCborElementApi::class)
 
@@ -24,7 +28,7 @@ internal val EMPTY_TAGS: ULongArray = ULongArray(0)
  *
  * The whole hierarchy is [serializable][Serializable] only by [Cbor] format.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @Serializable(with = CborElementSerializer::class)
 public sealed class CborElement(tags: ULongArray = EMPTY_TAGS) {
 
@@ -57,7 +61,7 @@ public sealed class CborElement(tags: ULongArray = EMPTY_TAGS) {
  * Class representing CBOR primitive value.
  * CBOR primitives include numbers, strings, booleans, byte arrays and special null value [CborNull].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @Serializable(with = CborPrimitiveSerializer::class)
 public sealed class CborPrimitive(
     tags: ULongArray = EMPTY_TAGS
@@ -70,7 +74,7 @@ public sealed class CborPrimitive(
  *
  * depending on the value of [isPositive]. Note that [absoluteValue] **must not be** `0` when [isPositive] is set to `false`.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @Serializable(with = CborIntSerializer::class)
 public class CborInteger(
     public val absoluteValue: ULong,
@@ -128,7 +132,7 @@ public class CborInteger(
  * depending on whether a positive or a negative number was passed.
  * If you want to create a negative number exceeding [Long.MIN_VALUE], manually specify sign: `CborInt(ULong.MAX_VALUE, isPositive = false)`.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public fun CborInteger(value: Long, vararg tags: ULong): CborInteger =
     if (value >= 0L) CborInteger(value.toULong(), isPositive = true, tags = tags)
     else CborInteger(ULong.MAX_VALUE - value.toULong() + 1uL, isPositive = false, tags = tags)
@@ -136,14 +140,14 @@ public fun CborInteger(value: Long, vararg tags: ULong): CborInteger =
 /**
  * Creates an unsigned CBOR integer (major type 0).
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public fun CborInteger(value: ULong, vararg tags: ULong): CborInteger =
     CborInteger(value, isPositive = true, tags = tags)
 
 /**
  * Converts this integer to [Long], throwing if it cannot be represented as [Long].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public val CborInteger.long: Long
     get() = longOrNull ?: throw ArithmeticException("$this cannot be represented as Long")
 
@@ -151,7 +155,7 @@ public val CborInteger.long: Long
  * Converts this integer to [Long], or returns `null` if it cannot be represented as [Long].
  */
 @get:SuppressAnimalSniffer // Long.compareUnsigned(long, long)
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public val CborInteger.longOrNull: Long?
     get() {
         val max = Long.MAX_VALUE.toULong()
@@ -166,7 +170,7 @@ public val CborInteger.longOrNull: Long?
         }
     }
 
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 internal val CborInteger.longWithOverflow: Long
     get() {
         val rawValueSigned = absoluteValue.toLong()
@@ -176,14 +180,14 @@ internal val CborInteger.longWithOverflow: Long
 /**
  * Converts this integer to [Int], throwing if it cannot be represented as [Int].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public val CborInteger.int: Int
     get() = intOrNull ?: throw ArithmeticException("$this cannot be represented as Int")
 
 /**
  * Converts this integer to [Int], or returns `null` if it cannot be represented as [Int].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public val CborInteger.intOrNull: Int?
     get() {
         val longValue = longOrNull ?: return null
@@ -194,14 +198,14 @@ public val CborInteger.intOrNull: Int?
 /**
  * Converts this integer to [Short], throwing if it cannot be represented as [Short].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public val CborInteger.short: Short
     get() = shortOrNull ?: throw ArithmeticException("$this cannot be represented as Short")
 
 /**
  * Converts this integer to [Short], or returns `null` if it cannot be represented as [Short].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public val CborInteger.shortOrNull: Short?
     get() {
         val longValue = longOrNull ?: return null
@@ -212,14 +216,14 @@ public val CborInteger.shortOrNull: Short?
 /**
  * Converts this integer to [Byte], throwing if it cannot be represented as [Byte].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public val CborInteger.byte: Byte
     get() = byteOrNull ?: throw ArithmeticException("$this cannot be represented as Byte")
 
 /**
  * Converts this integer to [Byte], or returns `null` if it cannot be represented as [Byte].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public val CborInteger.byteOrNull: Byte?
     get() {
         val longValue = longOrNull ?: return null
@@ -230,7 +234,7 @@ public val CborInteger.byteOrNull: Byte?
 /**
  * Class representing CBOR floating point value (major type 7).
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @Serializable(with = CborFloatSerializer::class)
 public class CborFloat(
     public val value: Double,
@@ -259,7 +263,7 @@ public class CborFloat(
 /**
  * Class representing CBOR string value.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @Serializable(with = CborStringSerializer::class)
 public class CborString(
     public val value: String,
@@ -287,7 +291,7 @@ public class CborString(
 /**
  * Class representing CBOR boolean value.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @Serializable(with = CborBooleanSerializer::class)
 public class CborBoolean(
     public val value: Boolean,
@@ -317,7 +321,7 @@ public class CborBoolean(
 /**
  * Class representing CBOR byte string value.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @Serializable(with = CborByteStringSerializer::class)
 public class CborByteString
 internal constructor (
@@ -360,7 +364,7 @@ internal constructor (
 /**
  * Class representing CBOR `null` value
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @Serializable(with = CborNullSerializer::class)
 public class CborNull(vararg tags: ULong) : CborPrimitive(tags) {
 
@@ -382,7 +386,7 @@ public class CborNull(vararg tags: ULong) : CborPrimitive(tags) {
 /**
  * Class representing CBOR `undefined` value
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @Serializable(with = CborUndefinedSerializer::class)
 public class CborUndefined(vararg tags: ULong) : CborPrimitive(tags) {
 
@@ -410,7 +414,7 @@ public class CborUndefined(vararg tags: ULong) : CborPrimitive(tags) {
  * Note, however, that equality of [CborElement]s also depends on their tags, so if the map's key has tags,
  * a corresponding value will only be found if an element passed to [get] or [getValue] has the same tags.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @Serializable(with = CborMapSerializer::class)
 public class CborMap(
     private val content: Map<CborElement, CborElement>,
@@ -440,7 +444,7 @@ public class CborMap(
  * Returns a value corresponding to a tag-less [CborInteger] representing the specified [key],
  * or `null` if CborMap does not contain such a key.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public operator fun CborMap.get(key: Int): CborElement? = this[CborInteger(key.toLong())]
 
 /**
@@ -449,14 +453,14 @@ public operator fun CborMap.get(key: Int): CborElement? = this[CborInteger(key.t
  *
  * @throws NoSuchElementException when the CborMap doesn't contain a value for the specified key.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public fun CborMap.getValue(key: Int): CborElement = this.getValue(CborInteger(key.toLong()))
 
 /**
  * Returns a value corresponding to a tag-less [CborInteger] representing the specified [key],
  * or `null` if CborMap does not contain such a key.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public operator fun CborMap.get(key: Long): CborElement? = this[CborInteger(key)]
 
 /**
@@ -465,14 +469,14 @@ public operator fun CborMap.get(key: Long): CborElement? = this[CborInteger(key)
  *
  * @throws NoSuchElementException when the CborMap doesn't contain a value for the specified key.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public fun CborMap.getValue(key: Long): CborElement = this.getValue(CborInteger(key))
 
 /**
  * Returns a value corresponding to a tag-less [CborInteger] representing the specified [key],
  * or `null` if CborMap does not contain such a key.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public operator fun CborMap.get(key: String): CborElement? = this[CborString(key)]
 
 /**
@@ -481,13 +485,13 @@ public operator fun CborMap.get(key: String): CborElement? = this[CborString(key
  *
  * @throws NoSuchElementException when the CborMap doesn't contain a value for the specified key.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public fun CborMap.getValue(key: String): CborElement = this.getValue(CborString(key))
 
 /**
  * Creates an empty [CborMap] without any tags.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @JvmName("EmptyCborMap")
 public fun CborMap(): CborMap = CborMap(emptyMap(), EMPTY_TAGS, null)
 
@@ -495,7 +499,7 @@ public fun CborMap(): CborMap = CborMap(emptyMap(), EMPTY_TAGS, null)
  * Creates a [CborMap] with the specified [content] and [tags].
  * [content] keys are transformed into [CborElement] during construction.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @JvmName("CborMapWithStringKeys")
 public fun CborMap(content: Map<String, CborElement>, tags: List<ULong>): CborMap =
     CborMap(content.mapKeys { (k, _) -> CborString(k) }, tags.toULongArray(), null)
@@ -504,7 +508,7 @@ public fun CborMap(content: Map<String, CborElement>, tags: List<ULong>): CborMa
  * Creates a [CborMap] with the specified [content] and [tags].
  * [content] keys are transformed into [CborElement] during construction.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @JvmName("CborMapWithLongKeys")
 public fun CborMap(content: Map<Long, CborElement>, tags: List<ULong>): CborMap =
     CborMap(content.mapKeys { (k, _) -> CborInteger(k) }, tags.toULongArray(), null)
@@ -513,7 +517,7 @@ public fun CborMap(content: Map<Long, CborElement>, tags: List<ULong>): CborMap 
  * Creates a [CborMap] with the specified [content] and [tags].
  * [content] keys are transformed into [CborElement] during construction.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @JvmName("CborMapWithStringKeys")
 public fun CborMap(content: Map<String, CborElement>, vararg tags: ULong): CborMap =
     CborMap(content.mapKeys { (k, _) -> CborString(k) }, tags, null)
@@ -522,7 +526,7 @@ public fun CborMap(content: Map<String, CborElement>, vararg tags: ULong): CborM
  * Creates a [CborMap] with the specified [content] and [tags].
  * [content] keys are transformed into [CborElement] during construction.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @JvmName("CborMapWithLongKeys")
 public fun CborMap(content: Map<Long, CborElement>, vararg tags: ULong): CborMap =
     CborMap(content.mapKeys { (k, _) -> CborInteger(k) }, tags, null)
@@ -533,7 +537,7 @@ public fun CborMap(content: Map<Long, CborElement>, vararg tags: ULong): CborMap
  * Since this class also implements [List] interface, you can use
  * traditional methods like [List.get] or [List.size] to obtain CBOR elements.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @Serializable(with = CborArraySerializer::class)
 public class CborArray(
     private val content: List<CborElement>,
@@ -558,13 +562,13 @@ public class CborArray(
 /**
  * Creates an empty [CborArray] without any tags.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public fun CborArray(): CborArray = CborArray(emptyList())
 
 /**
  * Creates a copy of this [CborElement] with the specified [tags], discarding any existing tags.
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @Suppress("UNCHECKED_CAST")
 public fun <T : CborElement> T.tagged(vararg tags: ULong): T =
     when (this) {
@@ -584,7 +588,7 @@ public fun <T : CborElement> T.tagged(vararg tags: ULong): T =
  *
  * To override tags, use [tagged].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public fun CborBoolean.copy(value: Boolean): CborBoolean = CborBoolean(value, *(rawTags.copyOf()))
 
 /**
@@ -592,7 +596,7 @@ public fun CborBoolean.copy(value: Boolean): CborBoolean = CborBoolean(value, *(
  *
  * To override tags, use [tagged].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public fun CborInteger.copy(value: Long): CborInteger = CborInteger(value, *(rawTags.copyOf()))
 
 /**
@@ -600,7 +604,7 @@ public fun CborInteger.copy(value: Long): CborInteger = CborInteger(value, *(raw
  *
  * To override tags, use [tagged].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public fun CborInteger.copy(absoluteValue: ULong, isPositive: Boolean): CborInteger =
     CborInteger(absoluteValue, isPositive, *(rawTags.copyOf()))
 
@@ -609,7 +613,7 @@ public fun CborInteger.copy(absoluteValue: ULong, isPositive: Boolean): CborInte
  *
  * To override tags, use [tagged].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public fun CborFloat.copy(value: Double): CborFloat = CborFloat(value, *(rawTags.copyOf()))
 
 /**
@@ -617,7 +621,7 @@ public fun CborFloat.copy(value: Double): CborFloat = CborFloat(value, *(rawTags
  *
  * To override tags, use [tagged].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public fun CborString.copy(value: String): CborString = CborString(value, *(rawTags.copyOf()))
 
 /**
@@ -625,7 +629,7 @@ public fun CborString.copy(value: String): CborString = CborString(value, *(rawT
  *
  * To override tags, use [tagged].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public fun CborByteString.copy(bytes: ByteArray): CborByteString = CborByteString(bytes, *(rawTags.copyOf()))
 
 /**
@@ -633,7 +637,7 @@ public fun CborByteString.copy(bytes: ByteArray): CborByteString = CborByteStrin
  *
  * To override tags, use [tagged].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public fun CborMap.copy(content: Map<CborElement, CborElement>): CborMap = CborMap(content, *(rawTags.copyOf()))
 
 /**
@@ -641,7 +645,7 @@ public fun CborMap.copy(content: Map<CborElement, CborElement>): CborMap = CborM
  *
  * To override tags, use [tagged].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @JvmName("CborMapCopyStringMap")
 public fun CborMap.copy(content: Map<String, CborElement>): CborMap =
     CborMap(content.mapKeys { (k, _) -> CborString(k) }, rawTags.copyOf(), null)
@@ -651,7 +655,7 @@ public fun CborMap.copy(content: Map<String, CborElement>): CborMap =
  *
  * To override tags, use [tagged].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 @JvmName("CborMapCopyLongMap")
 public fun CborMap.copy(content: Map<Long, CborElement>): CborMap =
     CborMap(content.mapKeys { (k, _) -> CborInteger(k) }, rawTags.copyOf(), null)
@@ -661,11 +665,11 @@ public fun CborMap.copy(content: Map<Long, CborElement>): CborMap =
  *
  * To override tags, use [tagged].
  */
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public fun CborArray.copy(content: List<CborElement>): CborArray = CborArray(content, *(rawTags.copyOf()))
 
 @UnsafeCborElementApi
-@ExperimentalSerializationApi
+@UnstableCborElementApi
 public object UnsafeCborByteStringOperations {
     /**
      * Accesses [byteString]'s bytes without copying them and passes it into [block].

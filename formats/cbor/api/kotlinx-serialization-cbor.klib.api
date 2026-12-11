@@ -39,6 +39,10 @@ open annotation class kotlinx.serialization.cbor/UnsafeCborElementApi : kotlin/A
     constructor <init>() // kotlinx.serialization.cbor/UnsafeCborElementApi.<init>|<init>(){}[0]
 }
 
+open annotation class kotlinx.serialization.cbor/UnstableCborElementApi : kotlin/Annotation { // kotlinx.serialization.cbor/UnstableCborElementApi|null[0]
+    constructor <init>() // kotlinx.serialization.cbor/UnstableCborElementApi.<init>|<init>(){}[0]
+}
+
 open annotation class kotlinx.serialization.cbor/ValueTags : kotlin/Annotation { // kotlinx.serialization.cbor/ValueTags|null[0]
     constructor <init>(kotlin/ULongArray...) // kotlinx.serialization.cbor/ValueTags.<init>|<init>(kotlin.ULongArray...){}[0]
 

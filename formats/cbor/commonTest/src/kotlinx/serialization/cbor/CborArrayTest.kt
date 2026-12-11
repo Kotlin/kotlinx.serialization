@@ -1,8 +1,9 @@
+@file:OptIn(UnstableCborElementApi::class)
+
 package kotlinx.serialization.cbor
 
 import kotlinx.serialization.*
 import kotlin.test.*
-
 
 class CborArrayTest {
 

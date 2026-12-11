@@ -5,7 +5,7 @@
  * Use of this source code is governed by the Apache 2.0 license.
  */
 
-@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class, kotlin.ExperimentalUnsignedTypes::class)
+@file:OptIn(ExperimentalUnsignedTypes::class, UnstableCborElementApi::class)
 
 package kotlinx.serialization.cbor
 

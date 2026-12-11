@@ -1,3 +1,5 @@
+@file:OptIn(UnstableCborElementApi::class)
+
 package kotlinx.serialization.cbor
 
 import kotlinx.serialization.*

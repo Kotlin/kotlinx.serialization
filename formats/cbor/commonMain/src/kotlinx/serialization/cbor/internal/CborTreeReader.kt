@@ -11,6 +11,7 @@ import kotlinx.serialization.cbor.*
 /**
  * [CborTreeReader] reads CBOR data from [parser] and constructs a [CborElement] tree.
  */
+@UnstableCborElementApi
 internal class CborTreeReader(
     //no config values make sense here, because we have no "schema".
     //we cannot validate tags, or disregard nulls, can we?!

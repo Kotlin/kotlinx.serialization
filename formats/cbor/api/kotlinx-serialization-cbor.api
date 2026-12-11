@@ -409,6 +409,9 @@ public final class kotlinx/serialization/cbor/UnsafeCborByteStringOperations {
 public abstract interface annotation class kotlinx/serialization/cbor/UnsafeCborElementApi : java/lang/annotation/Annotation {
 }
 
+public abstract interface annotation class kotlinx/serialization/cbor/UnstableCborElementApi : java/lang/annotation/Annotation {
+}
+
 public abstract interface annotation class kotlinx/serialization/cbor/ValueTags : java/lang/annotation/Annotation {
 	public abstract fun tags ()[J
 }

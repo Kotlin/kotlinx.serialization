@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalUnsignedTypes::class)
+@file:OptIn(ExperimentalUnsignedTypes::class, UnstableCborElementApi::class)
 
 package kotlinx.serialization.cbor
 

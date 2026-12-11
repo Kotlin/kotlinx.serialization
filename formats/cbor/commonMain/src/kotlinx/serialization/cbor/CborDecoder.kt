@@ -41,5 +41,6 @@ public interface CborDecoder : Decoder {
      * This method is allowed to invoke only as the part of the whole deserialization process of the class,
      * calling this method after invoking [beginStructure] or any `decode*` method will lead to unspecified behaviour.
      */
+    @UnstableCborElementApi
     public fun decodeCborElement(): CborElement
 }

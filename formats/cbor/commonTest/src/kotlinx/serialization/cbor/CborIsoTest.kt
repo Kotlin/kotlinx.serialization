@@ -19,6 +19,7 @@ class CborIsoTest {
      */
     private val referenceHexString = "a165627974657343666f6f"
 
+    @OptIn(UnstableCborElementApi::class)
     @Test
     fun writeReadVerifyCoseSigned() {
         val cbor = Cbor {
