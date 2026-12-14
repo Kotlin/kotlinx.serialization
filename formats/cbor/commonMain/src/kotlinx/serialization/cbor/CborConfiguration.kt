@@ -89,6 +89,13 @@ import kotlinx.serialization.*
  * basis. The [alwaysUseByteString] configuration switch allows for globally preferring **major type 2** without needing
  * to annotate every `ByteArray` in a class hierarchy.
  *
+ * @param decodeIntegersWithOverflow Specifies whether integers beyond the range of the signed type that reads them wrap
+ * around, as kotlinx.serialization has always done: a [Byte], [Short] or [Int] also accepts the range of its unsigned
+ * counterpart (`0xC0DE` decodes as the [Short] `-16162`), and a [Long] accepts every 64-bit CBOR integer (`2^64 - 7`
+ * decodes as `-7`). Unsigned types decode through their signed counterparts then, as before. Set it to `false` to
+ * reject integers beyond the signed range of the type; unsigned types then accept their own range, plus negative values
+ * within the range of their signed counterpart, which earlier versions wrote. Either way, an integer map key beyond the
+ * [Long] range is an unknown key: it never wraps onto a [CborLabel].
  */
 @ExperimentalSerializationApi
 public class CborConfiguration internal constructor(
@@ -103,12 +110,14 @@ public class CborConfiguration internal constructor(
     public val useDefiniteLengthEncoding: Boolean,
     public val preferCborLabelsOverNames: Boolean,
     public val alwaysUseByteString: Boolean,
+    public val decodeIntegersWithOverflow: Boolean,
 ) {
     override fun toString(): String {
         return "CborConfiguration(encodeDefaults=$encodeDefaults, ignoreUnknownKeys=$ignoreUnknownKeys, " +
             "encodeKeyTags=$encodeKeyTags, encodeValueTags=$encodeValueTags, encodeObjectTags=$encodeObjectTags, " +
             "verifyKeyTags=$verifyKeyTags, verifyValueTags=$verifyValueTags, verifyObjectTags=$verifyObjectTags, " +
             "useDefiniteLengthEncoding=$useDefiniteLengthEncoding, " +
-            "preferCborLabelsOverNames=$preferCborLabelsOverNames, alwaysUseByteString=$alwaysUseByteString)"
+            "preferCborLabelsOverNames=$preferCborLabelsOverNames, alwaysUseByteString=$alwaysUseByteString, " +
+            "decodeIntegersWithOverflow=$decodeIntegersWithOverflow)"
     }
 }

@@ -72,7 +72,11 @@ public sealed class CborPrimitive(
  * * signed CBOR integer (major type 1 encompassing `-2^64..-1`)
  * * unsigned CBOR integer (major type 0 encompassing `0..2^64-1`)
  *
- * depending on the value of [isPositive]. Note that [absoluteValue] **must not be** `0` when [isPositive] is set to `false`.
+ * depending on the value of [isPositive].
+ *
+ * The absolute value of `-2^64`, the smallest negative integer, does not fit a [ULong]. It is represented as
+ * [absoluteValue] `0` with [isPositive] set to `false`: `2^64` modulo `2^64`, which is how CBOR encodes it as well
+ * (major type 1 with the argument `2^64 - 1`).
  */
 @UnstableCborElementApi
 @Serializable(with = CborIntSerializer::class)
@@ -83,16 +87,6 @@ public class CborInteger(
 ) : CborPrimitive(tags) {
     public constructor(absoluteValue: ULong, isPositive: Boolean, tags: List<ULong>) : this(absoluteValue, isPositive, *tags.toULongArray())
 
-    init {
-        checkInvariants(isPositive, absoluteValue)
-    }
-
-    // The function is required only to annotate it with SuppressAnimalSniffer
-    // and suppress animal sniffer's warnings
-    @SuppressAnimalSniffer // Long.compareUnsigned(long, long)
-    private fun checkInvariants(isPositive: Boolean, absoluteValue: ULong) {
-        if (!isPositive) require(absoluteValue > 0uL) { "Illegal absolute value $absoluteValue for a negative number." }
-    }
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -115,12 +109,7 @@ public class CborInteger(
 
     override fun toString(): String {
         return "CborInteger(tags=${rawTags.joinToString(prefix = "[", postfix = "]")}, " +
-            "absoluteValue=" + when (isPositive) {
-            true -> ""
-            false -> "-"
-        } +
-            absoluteValue +
-            ")"
+            "absoluteValue=" + integerToString(!isPositive, argument) + ")"
     }
 }
 
@@ -163,6 +152,7 @@ public val CborInteger.longOrNull: Long?
             if (absoluteValue <= max) absoluteValue.toLong() else null
         } else {
             when {
+                absoluteValue == 0uL -> null // -2^64
                 absoluteValue <= max -> -absoluteValue.toLong()
                 absoluteValue == max + 1uL -> Long.MIN_VALUE
                 else -> null
@@ -170,12 +160,17 @@ public val CborInteger.longOrNull: Long?
         }
     }
 
+/** The argument of this integer's CBOR head: the value itself, or `-1 - value` for a negative integer. */
 @UnstableCborElementApi
-internal val CborInteger.longWithOverflow: Long
-    get() {
-        val rawValueSigned = absoluteValue.toLong()
-        return if (isPositive) rawValueSigned else -rawValueSigned
-    }
+internal val CborInteger.argument: ULong
+    get() = if (isPositive) absoluteValue else absoluteValue - 1uL
+
+/** The decimal value of an integer with this sign and CBOR head [argument], over the whole range `-2^64..2^64-1`. */
+internal fun integerToString(negative: Boolean, argument: ULong): String = when {
+    !negative -> argument.toString()
+    argument == ULong.MAX_VALUE -> "-18446744073709551616"
+    else -> "-${argument + 1uL}"
+}
 
 /**
  * Converts this integer to [Int], throwing if it cannot be represented as [Int].

@@ -250,8 +250,8 @@ class CborParserTest {
         withParser("1B00000000000000001B7FFFFFFFFFFFFFFF1BFFFFFFFFFFFFFFFF") { // four bytes encoding
             assertEquals(0L, nextNumber())
             assertEquals(Long.MAX_VALUE, nextNumber())
-            // TODO: should it be an error?
-            assertEquals(-1L, nextNumber())
+            // 2^64 - 1 lies beyond the Long range
+            assertFailsWith<CborDecodingException> { nextNumber() }
         }
         repeat(8) {
             withParser("1B" + "00".repeat(it)) { // four bytes encoding, underflow
@@ -319,10 +319,14 @@ class CborParserTest {
     // See https://www.rfc-editor.org/rfc/rfc8949#section-3.1
     @Test
     fun testNegativeIntegersEightByteEncoding() {
-        withParser("3B00000000000000003BFFFFFFFFFFFFFFFF") {
+        withParser("3B00000000000000003B7FFFFFFFFFFFFFFF3B8000000000000000") {
             assertEquals(-1L, nextNumber())
-            // TODO: what should it be?
-            assertEquals(0L, nextNumber())
+            assertEquals(Long.MIN_VALUE, nextNumber())
+            // -2^63 - 1 lies beyond the Long range
+            assertFailsWith<CborDecodingException> { nextNumber() }
+        }
+        withParser("3BFFFFFFFFFFFFFFFF") { // -2^64
+            assertFailsWith<CborDecodingException> { nextNumber() }
         }
         repeat(8) {
             withParser("3B" + "00".repeat(it)) {

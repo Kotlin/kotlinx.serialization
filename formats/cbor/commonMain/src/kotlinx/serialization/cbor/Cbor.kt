@@ -42,7 +42,8 @@ public sealed class Cbor(
                 verifyObjectTags = false,
                 useDefiniteLengthEncoding = false,
                 preferCborLabelsOverNames = false,
-                alwaysUseByteString = false
+                alwaysUseByteString = false,
+                decodeIntegersWithOverflow = true,
             ), EmptySerializersModule()
         ) {
 
@@ -174,7 +175,8 @@ public fun Cbor(from: Cbor = Cbor, builderAction: CborBuilder.() -> Unit): Cbor 
             builder.verifyObjectTags,
             builder.useDefiniteLengthEncoding,
             builder.preferCborLabelsOverNames,
-            builder.alwaysUseByteString
+            builder.alwaysUseByteString,
+            builder.decodeIntegersWithOverflow,
         ),
         builder.serializersModule
     )
@@ -298,6 +300,17 @@ public class CborBuilder internal constructor(cbor: Cbor) {
      * to annotate every `ByteArray` in a class hierarchy.
      */
     public var alwaysUseByteString: Boolean = cbor.configuration.alwaysUseByteString
+
+    /**
+     * Specifies whether integers beyond the range of the signed type that reads them wrap around, as
+     * kotlinx.serialization has always done: a [Byte], [Short] or [Int] also accepts the range of its unsigned
+     * counterpart (`0xC0DE` decodes as the [Short] `-16162`), and a [Long] accepts every 64-bit CBOR integer
+     * (`2^64 - 7` decodes as `-7`). Unsigned types decode through their signed counterparts then, as before. Set it to
+     * `false` to reject integers beyond the signed range of the type; unsigned types then accept their own range, plus
+     * negative values within the range of their signed counterpart, which earlier versions wrote. Either way, an
+     * integer map key beyond the [Long] range is an unknown key: it never wraps onto a [CborLabel].
+     */
+    public var decodeIntegersWithOverflow: Boolean = cbor.configuration.decodeIntegersWithOverflow
 
     /**
      * Module with contextual and polymorphic serializers to be used in the resulting [Cbor] instance.
