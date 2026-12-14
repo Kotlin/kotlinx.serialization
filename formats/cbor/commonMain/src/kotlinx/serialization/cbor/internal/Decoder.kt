@@ -633,13 +633,15 @@ internal class StreamingCborParser(private val input: ByteArrayInput, private va
 
     /**
      * Reads fixed-length chunks constituting indefinite-length byte sequences (either a text, or a byte-string).
+     * A sequence may consist of no chunks at all (`0x5FFF`, `0x7FFF`), which is an empty string
+     * ([RFC 8949, Section 3.2.3](https://www.rfc-editor.org/rfc/rfc8949.html#section-3.2.3)).
      *
      * @param majorType a type of the enclosing indefinite-length sequence ([HEADER_STRING] or [HEADER_BYTE_STRING])
      * @return [ByteArray] containing all of the concatenated bytes found in the buffer.
      */
     private fun readIndefiniteLengthStringChunks(majorType: Int): ByteArray {
         val byteStrings = mutableListOf<ByteArray>()
-        do {
+        while (!isEnd()) {
             val header = peekCurByteOrFail()
             if (header and MAJOR_TYPE_MASK != majorType) {
                 throw CborDecodingException(
@@ -654,7 +656,7 @@ internal class StreamingCborParser(private val input: ByteArrayInput, private va
                 .asSizedElementLength(majorType)
             byteStrings.add(input.readExactNBytes(length))
             readByte()
-        } while (!isEnd())
+        }
         return byteStrings.flatten()
     }
 

@@ -369,6 +369,28 @@ class CborParserTest {
         }
     }
 
+    @Test
+    fun testIndefiniteLengthStringsWithoutChunksAreEmpty() {
+        withParser(input = "5FFF") {
+            assertEquals(expected = 0, actual = nextByteString().size)
+            assertTrue(isEof())
+        }
+        withParser(input = "7FFF") {
+            assertEquals(expected = "", actual = nextString())
+            assertTrue(isEof())
+        }
+    }
+
+    @Test
+    fun testIndefiniteLengthStringsWithoutChunksAreSkipped() {
+        withParser(input = "825FFF7FFF") {
+            assertEquals(expected = 2, actual = startArray())
+            skipElement(null)
+            skipElement(null)
+            assertTrue(isEof())
+        }
+    }
+
     @Test // from #2886
     fun testEofInsideIndefiniteByteString() {
         withParser("7f6100") {

@@ -632,6 +632,21 @@ class CborDecoderTest {
     }
 
     @Test
+    fun testIndefiniteLengthStringsWithoutChunks() {
+        @Serializable
+        class Holder(val string: String, @ByteString val bytes: ByteArray)
+
+        // {"string": (_ ), "bytes": (_ )}
+        val holder = Cbor.decodeFromHexString<Holder>("A266737472696E677FFF6562797465735FFF")
+        assertEquals("", holder.string)
+        assertContentEquals(byteArrayOf(), holder.bytes)
+
+        // the same as elements
+        assertEquals(CborString(""), Cbor.decodeFromHexString<CborElement>("7FFF"))
+        assertEquals(CborByteString(byteArrayOf()), Cbor.decodeFromHexString<CborElement>("5FFF"))
+    }
+
+    @Test
     fun testIndefiniteLengthByteStrings() {
         @Serializable
         class BytesHolder(@ByteString val bytes: ByteArray)
