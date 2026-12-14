@@ -17,11 +17,34 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
     CborDecoder {
 
     @UnstableCborElementApi
-    override fun decodeCborElement(): CborElement =
-        when (parser) {
+    override fun decodeCborElement(): CborElement {
+        val element = when (parser) {
             is StreamingCborParser -> CborTreeReader(cbor.configuration, parser).read()
-            is StructuredCborParser -> parser.layer.current
+            // processTags moves to the next element inside a structure, and stays on a single element
+            is StructuredCborParser -> parser.processTags(null).let { parser.layer.current }
         }
+        return element.withoutPropertyValueTags()
+    }
+
+    /**
+     * Removes the current property's [ValueTags] from the front of [this] element's tags: encoding writes them in
+     * front of the element's own tags, so they belong to the property, not to the element. They must be present, and
+     * both [CborConfiguration.encodeValueTags] and [CborConfiguration.verifyValueTags] must be enabled, see
+     * [CborConfiguration.requireValueTagsAroundCborElement].
+     */
+    @OptIn(UnstableCborElementApi::class, UnsafeCborElementApi::class)
+    private fun CborElement.withoutPropertyValueTags(): CborElement {
+        val expected = propertyValueTags ?: return this
+        propertyValueTags = null
+        cbor.configuration.requireValueTagsAroundCborElement()
+        val actual = rawTags
+        if (actual.size < expected.size || expected.indices.any { actual[it] != expected[it] }) {
+            throw CborDecodingException(
+                "CBOR tags ${actual.contentToString()} do not start with specified tags ${expected.contentToString()}"
+            )
+        }
+        return tagged(*actual.copyOfRange(expected.size, actual.size))
+    }
 
 
     protected var size = -1
@@ -32,6 +55,9 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
 
     protected var decodeByteArrayAsByteString = false
     internal var tags: ULongArray? = null
+
+    /** The [ValueTags] of the property being decoded, whether or not they are verified. */
+    private var propertyValueTags: ULongArray? = null
 
     /** The elements of the class being decoded that a key has named already, see [markDecoded]. */
     private var decodedElements: BooleanArray? = null
@@ -55,7 +81,7 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
     protected open fun skipBeginToken(objectTags: ULongArray?) = setSize(parser.startMap(objectTags))
 
     override fun beginStructure(descriptor: SerialDescriptor): CompositeDecoder {
-        descriptor.throwIfCborElementHasIncompatibleAnnotations()
+        descriptor.throwIfCborElementHasIncompatibleAnnotations(cbor.configuration)
         val re = if (descriptor.hasArrayTag()) {
             CborArrayReader(cbor, parser)
         } else when (descriptor.kind) {
@@ -104,7 +130,8 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
         }
 
         decodeByteArrayAsByteString = descriptor.isByteString(index)
-        tags = if (cbor.configuration.verifyValueTags) descriptor.getValueTags(index) else null
+        propertyValueTags = descriptor.getValueTags(index)
+        tags = if (cbor.configuration.verifyValueTags) propertyValueTags else null
         return index
     }
 
@@ -132,12 +159,9 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
 
     @OptIn(ExperimentalSerializationApi::class)
     override fun <T> decodeSerializableValue(deserializer: DeserializationStrategy<T>): T {
+        // CborElement serializers read the whole item, tags included, through decodeCborElement
         return if (deserializer is CborSerializer) {
-            val collectedTags = parser.processTags(tags) ?: EMPTY_TAGS
-            deserializer.deserialize(this).also { value ->
-                @OptIn(UnsafeCborElementApi::class, UnstableCborElementApi::class)
-                (value as? CborElement)?.rawTags = collectedTags
-            }
+            deserializer.deserialize(this)
         } else if ((decodeByteArrayAsByteString || cbor.configuration.alwaysUseByteString)
             && deserializer.descriptor == ByteArraySerializer().descriptor
         ) {

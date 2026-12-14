@@ -126,6 +126,18 @@ private val Int.simpleValueKindName: String
         else -> "unassigned"
     }
 
+/**
+ * The tags of a [CborElement] are part of its value, so the [ValueTags] of a property around it cannot be optional: they
+ * are always written in front of the element's own tags, and decoding requires and removes them. That needs both
+ * [CborConfiguration.encodeValueTags] and [CborConfiguration.verifyValueTags].
+ */
+internal fun CborConfiguration.requireValueTagsAroundCborElement() {
+    if (!encodeValueTags || !verifyValueTags) throw SerializationException(
+        "ValueTags on a property whose value is a CborElement need both 'encodeValueTags' and 'verifyValueTags': " +
+            "the tags of a CborElement are part of its value, so the property's tags cannot be optional around it."
+    )
+}
+
 internal fun SerialDescriptor.isCborElementDescriptor(): Boolean {
     val name = nonNullOriginal.serialName
     return name in cborElementSerialNames
@@ -145,7 +157,7 @@ private val cborElementSerialNames = setOf(
     "kotlinx.serialization.cbor.CborInteger",
 )
 
-internal fun SerialDescriptor.throwIfCborElementHasIncompatibleAnnotations(index: Int) {
+internal fun SerialDescriptor.throwIfCborElementHasIncompatibleAnnotations(index: Int, configuration: CborConfiguration) {
     val elementDescriptor = getElementDescriptor(index)
     if (!elementDescriptor.isCborElementDescriptor()) return
 
@@ -154,9 +166,10 @@ internal fun SerialDescriptor.throwIfCborElementHasIncompatibleAnnotations(index
             "KeyTags cannot be represented by a CborElement value; model the containing CborMap key directly if tagged keys are required."
         )
     }
-    if (getValueTags(index) != null || elementDescriptor.getObjectTags() != null) {
+    if (getValueTags(index) != null) configuration.requireValueTagsAroundCborElement()
+    if (elementDescriptor.getObjectTags() != null) {
         throw SerializationException(
-            "CBOR tag annotations cannot be applied to CborElement properties; add tags to the CborElement instance directly."
+            "ObjectTags cannot be applied to CborElement properties; add tags to the CborElement instance directly."
         )
     }
     if (getCborLabel(index) != null) {
@@ -171,9 +184,9 @@ internal fun SerialDescriptor.throwIfCborElementHasIncompatibleAnnotations(index
  *
  * TODO: once CborElement API is stable (or at least, finalized), move validation to the compiler plugin.
  */
-internal fun SerialDescriptor.throwIfCborElementHasIncompatibleAnnotations() {
+internal fun SerialDescriptor.throwIfCborElementHasIncompatibleAnnotations(configuration: CborConfiguration) {
     for (index in 0 until elementsCount) {
-        throwIfCborElementHasIncompatibleAnnotations(index)
+        throwIfCborElementHasIncompatibleAnnotations(index, configuration)
     }
 }
 
