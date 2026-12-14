@@ -572,8 +572,6 @@ internal fun ByteArrayOutput.encodeNull() = write(NULL)
 
 internal fun ByteArrayOutput.encodeUndefined() = write(UNDEFINED)
 
-internal fun ByteArrayOutput.encodeEmptyMap() = write(EMPTY_MAP)
-
 internal fun ByteArrayOutput.writeByte(byteValue: Int) = write(byteValue)
 
 internal fun ByteArrayOutput.encodeBoolean(value: Boolean) = write(if (value) TRUE else FALSE)

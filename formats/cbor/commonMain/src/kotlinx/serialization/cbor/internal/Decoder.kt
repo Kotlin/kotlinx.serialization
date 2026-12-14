@@ -211,7 +211,11 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
 /**
  * Parses CBOR data items from a CBOR-encoded byte sequence.
  */
-internal class StreamingCborParser(private val input: ByteArrayInput, private val verifyObjectTags: Boolean) : CborParser {
+internal class StreamingCborParser(
+    private val input: ByteArrayInput,
+    private val verifyObjectTags: Boolean,
+    private val decodeEmptyMapAsNull: Boolean,
+) : CborParser {
     private var curByteOrEof: Int = -1
 
     internal val curByte: Int
@@ -240,7 +244,9 @@ internal class StreamingCborParser(private val input: ByteArrayInput, private va
         readByte()
     }
 
-    override fun isNull(): Boolean = with(peekCurByteOrFail()) { this == NULL || this == EMPTY_MAP }
+    // An empty map (0xA0) is null only with decodeEmptyMapAsNull, which is not CBOR-compliant
+    override fun isNull(): Boolean =
+        with(peekCurByteOrFail()) { this == NULL || (decodeEmptyMapAsNull && this == EMPTY_MAP) }
 
     override fun nextNull(tags: ULongArray?): Nothing? {
         processTags(tags)
@@ -249,7 +255,8 @@ internal class StreamingCborParser(private val input: ByteArrayInput, private va
             return null
         }
         throw CborDecodingException(
-            "null value (${NULL.toHexString()}) or empty map (${EMPTY_MAP.toHexString()})",
+            if (decodeEmptyMapAsNull) "null value (${NULL.toHexString()}) or empty map (${EMPTY_MAP.toHexString()})"
+            else "null value (${NULL.toHexString()})",
             peekCurByteOrFail()
         )
     }
@@ -776,8 +783,11 @@ internal class PeekingIterator private constructor(
  * [CborDecoder] can remain largely unchanged.
  */
 @UnstableCborElementApi
-internal class StructuredCborParser(internal val element: CborElement, private val verifyObjectTags: Boolean) :
-    CborParser {
+internal class StructuredCborParser(
+    internal val element: CborElement,
+    private val verifyObjectTags: Boolean,
+    private val decodeEmptyMapAsNull: Boolean,
+) : CborParser {
 
     internal var layer: PeekingIterator = PeekingIterator(element)
         private set
@@ -787,12 +797,12 @@ internal class StructuredCborParser(internal val element: CborElement, private v
 
     // map needs special treatment because keys and values are laid out as a list alternating between key and value to
     // mirror the byte-layout of a cbor map.
+    // An empty map is null only with decodeEmptyMapAsNull, which is not CBOR-compliant
     override fun isNull() =
-        if (layer.isStructure) layer.peek().let {
-            it is CborNull ||
-                /*THIS IS NOT CBOR-COMPLIANT but KxS-proprietary handling of nullable classes*/
-                (it is CborMap && it.isEmpty())
-        } else layer.current is CborNull
+        if (layer.isStructure) layer.peek().let { it is CborNull || (decodeEmptyMapAsNull && it.isEmptyMap()) }
+        else layer.current is CborNull
+
+    private fun CborElement?.isEmptyMap() = this is CborMap && isEmpty()
 
     override fun isEnd() = !layer.hasNext()
 
@@ -831,9 +841,7 @@ internal class StructuredCborParser(internal val element: CborElement, private v
     override fun nextNull(tags: ULongArray?): Nothing? {
         processTags(tags)
         if (layer.current !is CborNull) {
-            /* THIS IS NOT CBOR-COMPLIANT but KxS-proprietary handling of nullable classes*/
-            if (layer.current is CborMap && (layer.current as CborMap).isEmpty())
-                return null
+            if (decodeEmptyMapAsNull && layer.current.isEmptyMap()) return null
             throw CborDecodingException("Expected null, got ${layer.current::class.simpleName}")
         }
         return null

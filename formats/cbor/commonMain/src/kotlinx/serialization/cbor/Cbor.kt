@@ -44,6 +44,7 @@ public sealed class Cbor(
                 preferCborLabelsOverNames = false,
                 alwaysUseByteString = false,
                 decodeSignedIntegersWithOverflow = true,
+                decodeEmptyMapAsNull = true,
             ), EmptySerializersModule()
         ) {
 
@@ -87,7 +88,7 @@ public sealed class Cbor(
 
     override fun <T> decodeFromByteArray(deserializer: DeserializationStrategy<T>, bytes: ByteArray): T {
         val stream = ByteArrayInput(bytes)
-        val reader = CborReader(this, StreamingCborParser(stream, configuration.verifyObjectTags))
+        val reader = CborReader(this, StreamingCborParser(stream, configuration.verifyObjectTags, configuration.decodeEmptyMapAsNull))
         val result = reader.decodeSerializableValue(deserializer)
         if (stream.availableBytes > 0) {
             throw CborDecodingException(
@@ -105,7 +106,7 @@ public sealed class Cbor(
      */
     @UnstableCborElementApi
     public fun <T> decodeFromCborElement(deserializer: DeserializationStrategy<T>, element: CborElement): T {
-        val reader = CborReader(this, StructuredCborParser(element, configuration.verifyObjectTags))
+        val reader = CborReader(this, StructuredCborParser(element, configuration.verifyObjectTags, configuration.decodeEmptyMapAsNull))
         return reader.decodeSerializableValue(deserializer)
     }
 
@@ -177,6 +178,7 @@ public fun Cbor(from: Cbor = Cbor, builderAction: CborBuilder.() -> Unit): Cbor 
             builder.preferCborLabelsOverNames,
             builder.alwaysUseByteString,
             builder.decodeSignedIntegersWithOverflow,
+            builder.decodeEmptyMapAsNull,
         ),
         builder.serializersModule
     )
@@ -316,6 +318,14 @@ public class CborBuilder internal constructor(cbor: Cbor) {
      * a range of the sibling signed type. Mainly, to accept unsigned values encoded by earlier versions of the library.
      */
     public var decodeSignedIntegersWithOverflow: Boolean = cbor.configuration.decodeSignedIntegersWithOverflow
+
+    /**
+     * Specifies whether an empty map (`0xA0`) decodes as `null` for a nullable value, as kotlinx.serialization has
+     * always done. This is not CBOR-compliant: `{}` and `null` cannot be told apart, and a class whose properties all
+     * have defaults, which is encoded as `{}` unless [encodeDefaults] is set, decodes as `null`. Set it to `false` to
+     * decode only `null` (`0xF6`) as `null`, and an empty map as a map.
+     */
+    public var decodeEmptyMapAsNull: Boolean = cbor.configuration.decodeEmptyMapAsNull
 
     /**
      * Module with contextual and polymorphic serializers to be used in the resulting [Cbor] instance.

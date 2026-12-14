@@ -14,7 +14,7 @@ class CborParserTest {
 
     private fun withParser(input: String, block: StreamingCborParser.() -> Unit) {
         val bytes = HexConverter.parseHexBinary(input.uppercase())
-        StreamingCborParser(ByteArrayInput(bytes), false).block()
+        StreamingCborParser(ByteArrayInput(bytes), false, true).block()
     }
 
     @Test
