@@ -126,23 +126,25 @@ internal class CborTreeReader(
     private fun readMap(tags: ULongArray): CborMap {
         val size = parser.startMap(null)
         val elements = mutableMapOf<CborElement, CborElement>()
+        // RFC 8949, Section 5.6. Reported once the map has been read, so that malformed input is reported as such.
+        var duplicateKey: CborElement? = null
+        fun put(key: CborElement, value: CborElement) {
+            if (elements.containsKey(key)) duplicateKey = duplicateKey ?: key else elements[key] = value
+        }
 
         if (size >= 0) {
             // Definite length map
             repeat(size) {
-                val key = read()
-                val value = read()
-                elements[key] = value
+                put(read(), read())
             }
         } else {
             // Indefinite length map
             while (!parser.isEnd()) {
-                val key = read()
-                val value = read()
-                elements[key] = value
+                put(read(), read())
             }
             parser.end()
         }
+        duplicateKey?.let { throw CborDecodingException("Duplicate map key: $it") }
 
         return CborMap(elements, tags = tags)
     }

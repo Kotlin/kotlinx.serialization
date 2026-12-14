@@ -33,6 +33,15 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
     protected var decodeByteArrayAsByteString = false
     internal var tags: ULongArray? = null
 
+    /** The elements of the class being decoded that a key has named already, see [markDecoded]. */
+    private var decodedElements: BooleanArray? = null
+
+    /**
+     * The first duplicate key found in the map being decoded. It is reported in [endStructure], once the whole map
+     * has been read, so that malformed input (RFC 8949, Appendix F) is reported as such rather than as a duplicate.
+     */
+    protected var duplicateKey: String? = null
+
     protected fun setSize(size: Int) {
         if (size >= 0) {
             finiteMode = true
@@ -62,6 +71,7 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
     @OptIn(UnstableCborElementApi::class)
     override fun endStructure(descriptor: SerialDescriptor) {
         if (!finiteMode || parser is StructuredCborParser) parser.end()
+        duplicateKey?.let { throw CborDecodingException("Duplicate map key: $it") }
     }
 
     override fun decodeElementIndex(descriptor: SerialDescriptor): Int {
@@ -77,6 +87,7 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
                     parser.skipElement(tags)
                 } else {
                     verifyKeyTags(descriptor, index, tags)
+                    markDecoded(descriptor, index)
                     knownIndex = index
                     break
                 }
@@ -88,6 +99,7 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
             readProperties++
             descriptor.getElementIndexOrThrow(elemName).also { index ->
                 verifyKeyTags(descriptor, index, tags)
+                markDecoded(descriptor, index)
             }
         }
 
@@ -197,6 +209,17 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
         enumDescriptor.getElementIndexOrThrow(parser.nextString(tags))
 
     private fun isDone(): Boolean = !finiteMode && parser.isEnd() || (finiteMode && readProperties >= size)
+
+    /**
+     * Rejects a second key for the element at [index]: the same key twice (RFC 8949, Section 5.6), or two keys that
+     * both name it, such as its [CborLabel] and its serial name.
+     */
+    private fun markDecoded(descriptor: SerialDescriptor, index: Int) {
+        val decoded = decodedElements ?: BooleanArray(descriptor.elementsCount).also { decodedElements = it }
+        if (decoded[index] && duplicateKey == null)
+            duplicateKey = "a second key for element '${descriptor.getElementName(index)}' of ${descriptor.serialName}"
+        decoded[index] = true
+    }
 
     private fun verifyKeyTags(descriptor: SerialDescriptor, index: Int, tags: ULongArray?) {
         if (cbor.configuration.verifyKeyTags) {
@@ -962,6 +985,49 @@ internal class StructuredCborParser(
 
 
 private class CborMapReader(cbor: Cbor, decoder: CborParser) : CborArrayReader(cbor, decoder) {
+    /** The keys decoded so far, to reject a key that decodes to the same value twice (RFC 8949, Section 5.6). */
+    private val keys = HashSet<Any?>()
+
+    /** Whether a key is being decoded through [decodeSerializableElement], which records it once it is complete. */
+    private var decodingKeyElement = false
+
+    /** Records [value] if it is a key: keys sit at even indices, values at odd ones. */
+    private fun <T> record(value: T): T {
+        if (!decodingKeyElement && currentIndex % 2 == 0) {
+            // a byte array key compares by content
+            val key = if (value is ByteArray) value.asList() else value
+            if (!keys.add(key) && duplicateKey == null) duplicateKey = key.toString()
+        }
+        return value
+    }
+
+    override fun <T> decodeSerializableElement(
+        descriptor: SerialDescriptor,
+        index: Int,
+        deserializer: DeserializationStrategy<T>,
+        previousValue: T?
+    ): T {
+        if (index % 2 != 0) return super.decodeSerializableElement(descriptor, index, deserializer, previousValue)
+        decodingKeyElement = true
+        val key = try {
+            super.decodeSerializableElement(descriptor, index, deserializer, previousValue)
+        } finally {
+            decodingKeyElement = false
+        }
+        return record(key)
+    }
+
+    // A serializer may also read its keys with the primitive decode*Element functions, which end up here.
+    override fun decodeString() = record(super.decodeString())
+    override fun decodeBoolean() = record(super.decodeBoolean())
+    override fun decodeByte() = record(super.decodeByte())
+    override fun decodeShort() = record(super.decodeShort())
+    override fun decodeChar() = record(super.decodeChar())
+    override fun decodeInt() = record(super.decodeInt())
+    override fun decodeLong() = record(super.decodeLong())
+    override fun decodeFloat() = record(super.decodeFloat())
+    override fun decodeDouble() = record(super.decodeDouble())
+    override fun decodeEnum(enumDescriptor: SerialDescriptor) = record(super.decodeEnum(enumDescriptor))
     override fun skipBeginToken(objectTags: ULongArray?) =
         setSize(parser.startMap(tags?.let { if (objectTags == null) it else ulongArrayOf(*it, *objectTags) }
             ?: objectTags) * 2)
@@ -972,6 +1038,9 @@ private class CborMapReader(cbor: Cbor, decoder: CborParser) : CborArrayReader(c
 
 private open class CborArrayReader(cbor: Cbor, decoder: CborParser) : CborReader(cbor, decoder) {
     private var ind = 0
+
+    /** The index of the element being decoded. */
+    protected val currentIndex: Int get() = ind - 1
 
     override fun skipBeginToken(objectTags: ULongArray?) =
         setSize(parser.startArray(tags?.let { if (objectTags == null) it else ulongArrayOf(*it, *objectTags) }
