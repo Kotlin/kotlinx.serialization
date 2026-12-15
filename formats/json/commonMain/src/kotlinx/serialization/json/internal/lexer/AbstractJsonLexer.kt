@@ -283,7 +283,21 @@ internal abstract class AbstractJsonLexer(internal val configuration: JsonConfig
 
     abstract fun skipWhitespaces(): Int
 
-    abstract fun peekLeadingMatchingValue(keyToMatch: String, isLenient: Boolean): String?
+    open fun peekLeadingMatchingValue(keyToMatch: String, isLenient: Boolean): String? {
+        val positionSnapshot = currentPosition
+        try {
+            if (consumeNextToken() != TC_BEGIN_OBJ) return null // Malformed JSON, bailout
+            val firstKey = peekString(isLenient)
+            if (firstKey != keyToMatch) return null
+            discardPeeked() // consume firstKey
+            if (consumeNextToken() != TC_COLON) return null
+            return peekString(isLenient)
+        } finally {
+            // Restore the position
+            currentPosition = positionSnapshot
+            discardPeeked()
+        }
+    }
 
     fun peekString(isLenient: Boolean): String? {
         val token = peekNextToken()
