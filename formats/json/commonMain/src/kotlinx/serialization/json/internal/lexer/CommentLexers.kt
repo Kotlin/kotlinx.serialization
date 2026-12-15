@@ -189,10 +189,10 @@ internal class BufferedJsonLexerWithComments(reader: InternalJsonReader, buffer:
 
     private fun prefetchWithinThreshold(position: Int): Int {
         if (source.length - position > threshold) return position
+        val charsLeft = source.length - position
         currentPosition = position
         ensureHaveChars()
-        if (currentPosition != 0 || source.isEmpty()) return -1 // if something was loaded, then it would be zero.
-        return 0
+        return if (source.length - currentPosition > charsLeft) currentPosition else -1
     }
 
     override fun skipWhitespaces(): Int {
