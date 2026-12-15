@@ -4,6 +4,7 @@ import kotlinx.serialization.*
 import kotlinx.serialization.json.*
 import kotlinx.serialization.modules.*
 import org.openjdk.jmh.annotations.*
+import java.io.ByteArrayInputStream
 import java.util.concurrent.*
 
 @Warmup(iterations = 7, time = 1)
@@ -47,6 +48,10 @@ open class PolymorphismOverheadBenchmark {
     private val wrapperString = json.encodeToString(wrapper)
     private val wrapperSerializer = serializer<SimpleWrapper>()
 
+    private val implBytes = implString.encodeToByteArray()
+    private val polyBytes = polyString.encodeToByteArray()
+    private val wrapperBytes = wrapperString.encodeToByteArray()
+
 
     // 5000
     @Benchmark
@@ -62,6 +67,15 @@ open class PolymorphismOverheadBenchmark {
     // test for child polymorphic serializer in decoding
     @Benchmark
     fun polyChildDecode() = json.decodeFromString(wrapperSerializer, wrapperString)
+
+    @Benchmark
+    fun baseStream() = json.decodeFromStream(Impl.serializer(), ByteArrayInputStream(implBytes))
+
+    @Benchmark
+    fun polyStream() = json.decodeFromStream(serializer, ByteArrayInputStream(polyBytes))
+
+    @Benchmark
+    fun polyChildDecodeStream() = json.decodeFromStream(wrapperSerializer, ByteArrayInputStream(wrapperBytes))
 
     // test for child polymorphic serializer in encoding
     @Benchmark

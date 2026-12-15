@@ -22,8 +22,8 @@ class PolymorphicDeserializationErrorMessagesTest : JsonTestBase() {
         checkSerializationException({
             default.decodeFromString<Holder>(input, mode)
         }, { message ->
-            // ReaderJsonLexer.peekLeadingMatchingValue is not implemented, so first-key optimization is not working for streaming yet.
-            if (mode == JsonTestingMode.STREAMING)
+            // The tree decoder has no first-key optimization
+            if (mode != JsonTestingMode.TREE)
                 assertContains(message, "Unexpected JSON token at offset 10: Serializer for subclass 'my.Class' is not found in the polymorphic scope of 'Any' at path: \$.d.a")
             else
                 assertContains(message, "Serializer for subclass 'my.Class' is not found in the polymorphic scope of 'Any'")
