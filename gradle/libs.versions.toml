@@ -1,5 +1,5 @@
 [versions]
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 kover = "0.9.8"
 dokka = "2.3.0-Beta"
 knit = "0.5.0"

@@ -187,12 +187,9 @@ object Java9Modularity {
         source(sourceFile)
         classpath = files()
         destinationDirectory.set(targetDirectory)
-        // use a Java 11 toolchain with release 9 option
-        // because for some OS / architecture combinations
-        // there are no Java 9 builds available
         javaCompiler.set(
             this@registerCompileModuleTask.the<JavaToolchainService>().compilerFor {
-                languageVersion.set(JavaLanguageVersion.of(11))
+                languageVersion.set(JavaLanguageVersion.of(jdkToolchainVersion))
             }
         )
         options.release.set(9)
