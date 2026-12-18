@@ -207,12 +207,16 @@ object Java9Modularity {
             val compiledClasses = compileTask.flatMap { it.destinationDirectory }
 
             @get:Input
-            val moduleName = sourceFile
-                .readLines()
-                .single { it.contains("module ") }
-                .substringAfter("module ")
-                .substringBefore(' ')
-                .trim()
+            val moduleName: Provider<String> = providers
+                .fileContents(layout.projectDirectory.file(sourceFile.absolutePath))
+                .asText
+                .map { text ->
+                    text.lines()
+                        .single { it.contains("module ") }
+                        .substringAfter("module ")
+                        .substringBefore(' ')
+                        .trim()
+                }
 
             override fun asArguments() = mutableListOf(
                 // Provide the module path to the compiler instead of using a classpath.
@@ -220,7 +224,7 @@ object Java9Modularity {
                 "--module-path",
                 compileClasspath.asPath,
                 "--patch-module",
-                "$moduleName=${compiledClasses.get()}",
+                "${moduleName.get()}=${compiledClasses.get()}",
                 "-Xlint:-requires-transitive-automatic"
             )
         })
