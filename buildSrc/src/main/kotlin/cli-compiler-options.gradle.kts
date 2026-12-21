@@ -15,29 +15,35 @@ import kotlin.collections.joinToString
  */
 
 // Used only for User Projects TeamCity configurations, no IDE there
-val kotlinAdditionalCliOptions = providers.gradleProperty("kotlin_additional_cli_options")
-    .orNull?.let { options ->
-        options.removeSurrounding("\"").split(" ").filter { it.isNotBlank() }
-    }
+val kotlinAdditionalCliOptions: Provider<List<String>> = providers.provider {
+    providers.gradleProperty("kotlin_additional_cli_options").orNull
+        ?.let { options -> options.removeSurrounding("\"").split(" ").filter { it.isNotBlank() } }
+}
 
-val kotlinWerrorOverride = providers.gradleProperty("kotlin_Werror_override").orNull
+val kotlinWerrorOverride: Provider<String> = providers.provider {
+    providers.gradleProperty("kotlin_Werror_override").orNull
+}
 
 // -Werror option only for test source sets
 // Cannot migrate to general compilerOptions {} because we need compilation task name
 // to know whether it is main or test SS.
 tasks.withType(KotlinCompilationTask::class).configureEach {
     compilerOptions {
-        kotlinAdditionalCliOptions?.forEach { option -> freeCompilerArgs.add(option) }
+        freeCompilerArgs.addAll(kotlinAdditionalCliOptions.orElse(emptyList()))
 
         val isMainTaskName = name.startsWith("compileKotlin")
         if (isMainTaskName) {
-            val werrorEnabled = when (kotlinWerrorOverride?.lowercase()) {
-                "disable" -> false
-                "enable" -> true
-                null -> true // Werror is enabled by default
-                else -> throw GradleException("Invalid kotlin_Werror_override value. Use 'enable' or 'disable'")
-            }
-            allWarningsAsErrors = werrorEnabled
+            allWarningsAsErrors.set(
+                kotlinWerrorOverride
+                    .map { override ->
+                        when (override.lowercase()) {
+                            "disable" -> false
+                            "enable" -> true
+                            else -> throw GradleException("Invalid kotlin_Werror_override value. Use 'enable' or 'disable'")
+                        }
+                    }
+                    .orElse(true) // Werror is enabled by default
+            )
         }
     }
 }

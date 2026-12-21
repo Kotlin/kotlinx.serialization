@@ -142,7 +142,7 @@ object Java9Modularity {
             source(compileTask.map { it.javaSources })
             source(sourceFile)
             destinationDirectory.set(temporaryDir)
-            multiPlatformEnabled.set(compileTask.get().multiPlatformEnabled)
+            multiPlatformEnabled.set(compileTask.flatMap { it.multiPlatformEnabled })
             compilerOptions {
                 jvmTarget.set(JvmTarget.JVM_9)
                 freeCompilerArgs.set(
