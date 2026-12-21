@@ -7,9 +7,6 @@ plugins {
 }
 
 val extens = extensions
-dependencies {
-    dokkaPlugin(provider { extens.getByType<VersionCatalogsExtension>().named("libs").findLibrary("dokka.pathsaver").get().get() })
-}
 
 dokka {
     pluginsConfiguration.html {

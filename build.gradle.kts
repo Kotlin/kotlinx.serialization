@@ -9,7 +9,6 @@ import org.jetbrains.kotlin.gradle.plugin.getKotlinPluginVersion
 
 plugins {
     base
-    alias(libs.plugins.knit)
     id("org.jetbrains.kotlinx.binary-compatibility-validator")
     id("org.jetbrains.dokka")
     id("benchmark-conventions")
@@ -59,26 +58,12 @@ allprojects {
 
 // == BCV setup ==
 apiValidation {
-    ignoredProjects.addAll(listOf("benchmark", "guide", "kotlinx-serialization", "kotlinx-serialization-json-tests", "proguard-rules-test"))
+    ignoredProjects.addAll(listOf("benchmark",  "kotlinx-serialization", "kotlinx-serialization-json-tests", "proguard-rules-test"))
     @OptIn(ExperimentalBCVApi::class)
     klib {
         enabled = true
     }
 }
-
-// == Knit setup ==
-
-knit {
-    siteRoot = "https://kotlinlang.org/api/kotlinx.serialization"
-    moduleDocs = "build/dokka-module/html/module"
-    dokkaMultiModuleRoot = "build/dokka/html/"
-}
-
-// Build API docs for all modules with dokka before running Knit
-tasks.named("knitPrepare") {
-    dependsOn("dokkaGenerate")
-}
-
 
 // == compiler flags setup ==
 
@@ -150,7 +135,6 @@ logger.warn("Project is using Kotlin Gradle plugin version: ${project.getKotlinP
 val unpublishedProjects
     get() = setOf(
         "benchmark",
-        "guide",
         "kotlinx-serialization-json-tests",
         "proto-test-model",
         "proguard-rules-test",
