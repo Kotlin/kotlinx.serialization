@@ -36,55 +36,61 @@ if (!isBom) {
 
 tasks.register<Jar>("emptyJar")
 
-afterEvaluate {
-    val mainSourcesJar = tasks.register<Jar>("mainSourcesJar") {
-        archiveClassifier = "sources"
-        if (isMultiplatform) {
-            from(kotlinExtension.sourceSets.getByName("commonMain").kotlin)
-        } else if (isBom) {
-            // no-op: sourceSets is [] for BOM, as it does not have sources.
-        } else {
-            from(sourceSets.named("main").get().allSource)
-        }
+val mainSourcesJar = tasks.register<Jar>("mainSourcesJar") {
+    archiveClassifier = "sources"
+    if (isMultiplatform) {
+        from(kotlinExtension.sourceSets.named("commonMain").map { it.kotlin })
+    } else if (isBom) {
+        // no-op: sourceSets is [] for BOM, as it does not have sources.
+    } else {
+        from(sourceSets.named("main").map { it.allSource })
     }
+}
 
-    publishing {
-        if (!isMultiplatform && !isBom) {
+publishing {
+    if (!isMultiplatform && !isBom) {
+        // The 'java' component is only available once a JVM plugin has been applied
+        pluginManager.withPlugin("java") {
             publications.register<MavenPublication>("maven") {
                 artifactId = project.name
                 from(components["java"])
                 artifact(mainSourcesJar)
                 artifact(tasks.named("stubJavadoc"))
             }
-        } else {
-            // Rename artifacts for backward compatibility
-            publications.withType<MavenPublication>().configureEach {
-                val type = name
-                logger.info("Configuring $type")
-                when (type) {
-                    "kotlinMultiplatform" -> {
-                        // With Kotlin 1.4.0, the root module ID has no suffix, but for compatibility with
-                        // the consumers who can't read Gradle module metadata, we publish the JVM artifacts in it
-                        artifactId = project.name
-                        reconfigureMultiplatformPublication(publications.getByName("jvm") as MavenPublication)
-                    }
-
-                    "metadata", "jvm", "js", "native" -> artifactId = "${project.name}-$type"
+        }
+    } else {
+        // Rename artifacts for backward compatibility
+        publications.withType<MavenPublication>().configureEach {
+            val type = name
+            logger.info("Configuring $type")
+            when (type) {
+                "kotlinMultiplatform" -> {
+                    // With Kotlin 1.4.0, the root module ID has no suffix, but for compatibility with
+                    // the consumers who can't read Gradle module metadata, we publish the JVM artifacts in it
+                    artifactId = project.name
                 }
-                logger.info("Artifact id = $artifactId")
 
-                // The 'root' module publishes the JVM module's Javadoc JAR as per reconfigureMultiplatformPublication, and
-                // every other module should publish an empty Javadoc JAR. TODO: provide proper documentation artifacts?
-                if (name != "kotlinMultiplatform" && !isBom) {
-                    artifact(tasks.named("stubJavadoc"))
-                }
+                "metadata", "jvm", "js", "native" -> artifactId = "${project.name}-$type"
+            }
+            logger.info("Artifact id = $artifactId")
+
+            // The 'root' module publishes the JVM module's Javadoc JAR as per reconfigureMultiplatformPublication, and
+            // every other module should publish an empty Javadoc JAR. TODO: provide proper documentation artifacts?
+            if (name != "kotlinMultiplatform" && !isBom) {
+                artifact(tasks.named("stubJavadoc"))
             }
         }
+    }
 
+    if (isMultiplatform) {
         publications.withType<MavenPublication>().configureEach {
-            pom.configureMavenCentralMetadata()
-            signPublicationIfKeyPresent()
+            if (name == "jvm") reconfigureMultiplatformPublication(this)
         }
+    }
+
+    publications.withType<MavenPublication>().configureEach {
+        pom.configureMavenCentralMetadata()
+        signPublicationIfKeyPresent()
     }
 }
 
