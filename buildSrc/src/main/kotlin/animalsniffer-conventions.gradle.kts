@@ -26,14 +26,9 @@ plugins.withId("org.jetbrains.kotlin.multiplatform") {
 }
 
 
-afterEvaluate { // Can be applied only when the project is evaluated
+// The plugin registers its extension and 'signature' configuration only once a JVM or Kotlin Multiplatform plugin is applied.
+fun configureAnimalSniffer() {
     extensions.configure<AnimalSnifferExtension> {
-        // For multiplatform projects, check only the JVM target: without it animalsniffer registers
-        // a check task for every KMP target
-        if (plugins.hasPlugin("org.jetbrains.kotlin.multiplatform")) {
-            defaultTargets("jvmMain")
-        }
-
         val annotationValue = when(name) {
             "kotlinx-serialization-core" -> "kotlinx.serialization.internal.SuppressAnimalSniffer"
             "kotlinx-serialization-hocon" -> "kotlinx.serialization.hocon.internal.SuppressAnimalSniffer"
@@ -44,9 +39,22 @@ afterEvaluate { // Can be applied only when the project is evaluated
 
         annotation = annotationValue
     }
+
     dependencies {
         "signature"("net.sf.androidscents.signature:android-api-level-14:4.0_r4@signature")
         "signature"("org.codehaus.mojo.signature:java18:1.0@signature")
     }
+}
 
+pluginManager.withPlugin("java") {
+    configureAnimalSniffer()
+}
+
+pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
+    configureAnimalSniffer()
+    extensions.configure<AnimalSnifferExtension> {
+        // For multiplatform projects, check only the JVM target: without it animalsniffer registers
+        // a check task for every KMP target
+        defaultTargets("jvmMain")
+    }
 }
