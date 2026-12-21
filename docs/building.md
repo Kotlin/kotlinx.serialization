@@ -2,7 +2,7 @@
 
 ## JDK version
 
-To build Kotlin Serialization JDK version 11 or higher is required. Make sure this is your default JDK (`JAVA_HOME` is set accordingly).
+To build Kotlin Serialization JDK version 17 or higher is required. Make sure this is your default JDK (`JAVA_HOME` is set accordingly).
 This is needed to compile the `module-info` file included for JPMS support.
 
 In case you are determined to use a different JDK version or experience problems with JPMS, you can turn off compilation of module-info files
