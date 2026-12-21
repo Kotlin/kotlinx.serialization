@@ -18,8 +18,6 @@ Kotlin serialization consists of a compiler plugin, that generates visitor code 
 
 ## Table of contents
 
-<!--- TOC -->
-
 * [Introduction and references](#introduction-and-references)
 * [Setup](#setup)
   * [Gradle](#gradle)
@@ -29,9 +27,6 @@ Kotlin serialization consists of a compiler plugin, that generates visitor code 
   * [Multiplatform (Common, JS, Native)](#multiplatform-common-js-native)
   * [Maven](#maven)
   * [Bazel](#bazel)
-
-<!--- END -->
-
 * **Additional links**
   * [Kotlin serialization documentation](https://kotlinlang.org/docs/serialization.html)
   * [Full API reference](https://kotlinlang.org/api/kotlinx.serialization/)
@@ -59,15 +54,6 @@ fun main() {
     println(obj) // Project(name=kotlinx.serialization, language=Kotlin)
 }
 ``` 
-
-> You can get the full code [here](guide/example/example-readme-01.kt).
-
-<!--- TEST_NAME ReadmeTest -->
-
-<!--- TEST 
-{"name":"kotlinx.serialization","language":"Kotlin"}
-Project(name=kotlinx.serialization, language=Kotlin)
--->
 
 **For detailed guides and examples, see the [Kotlin serialization documentation](https://kotlinlang.org/docs/serialization.html).**
 

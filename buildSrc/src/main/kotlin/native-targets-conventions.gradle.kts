@@ -1,6 +1,5 @@
 import org.jetbrains.kotlin.gradle.*
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
-import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import org.jetbrains.kotlin.gradle.plugin.getKotlinPluginVersion
 import org.jetbrains.kotlin.gradle.plugin.mpp.*
 import kotlin.KotlinVersion as StdlibKotlinVersion
@@ -55,8 +54,11 @@ kotlin {
     // To prevent build failures in configurations where the project is built with the fresh Kotlin version,
     // let's skip target's configuration.
     // TODO: remove the block completely after updating to Kotlin 2.5
-    val languageVersion = overriddenLanguageVersion?.let(KotlinVersion::fromVersion) ?: KotlinVersion.DEFAULT
-    if (languageVersion < KotlinVersion.KOTLIN_2_5) {
+    // Deprecated since Kotlin 2.5.20, see KT-92076. Fully qualified, because a local @Suppress doesn't cover the import.
+    @Suppress("DEPRECATION")
+    val supportsWatchosArm32 = (overriddenLanguageVersion?.let(org.jetbrains.kotlin.gradle.dsl.KotlinVersion::fromVersion)
+        ?: org.jetbrains.kotlin.gradle.dsl.KotlinVersion.DEFAULT) < org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_5
+    if (supportsWatchosArm32) {
         @Suppress("DEPRECATION_ERROR", "DEPRECATION")
         watchosArm32()
     }
