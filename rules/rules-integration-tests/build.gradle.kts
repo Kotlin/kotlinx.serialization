@@ -193,10 +193,10 @@ fun KotlinCompile.configureCompilation(r8FullMode: Boolean) {
     doLast(
         R8Action(
             runtimeDependencies,
-            baseJar.get().asFile,
+            baseJar,
             ruleFiles,
-            mapFile.get().asFile,
-            usageFile.get().asFile,
+            mapFile,
+            usageFile,
             r8FullMode
         )
     )
@@ -216,10 +216,10 @@ fun Test.configureTest(r8FullMode: Boolean) {
 
 class R8Action(
     private val runtimeDependencies: FileCollection,
-    private val baseJar: File,
+    private val baseJar: Provider<RegularFile>,
     private val ruleFiles: Set<File>,
-    private val mapFile: File,
-    private val usageFile: File,
+    private val mapFile: Provider<RegularFile>,
+    private val usageFile: Provider<RegularFile>,
     private val fullMode: Boolean
 ) : Action<Task> {
     override fun execute(task: Task) {
@@ -245,10 +245,10 @@ class R8Action(
         run(
             kotlinOutput,
             classFiles,
-            runtimeDependencies.files + baseJar,
+            runtimeDependencies.files + baseJar.get().asFile,
             ruleFiles,
-            mapFile,
-            usageFile,
+            mapFile.get().asFile,
+            usageFile.get().asFile,
             fullMode
         )
     }
