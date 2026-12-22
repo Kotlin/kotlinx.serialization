@@ -4,7 +4,7 @@
 
 We appreciate your help in keeping kotlinx.serialization and its users secure.
 
-Please report security vulnerabilities through [JetBrains YouTrack](https://youtrack.jetbrains.com/newIssue?project=KT&summary=&c=Type+Security+Problem&c=Affected+versions+Not+applicable&c=Subsystems+Kotlinx+Libraries&c=Planned+for+Not+applicable&c=Available+in+Not+applicable&c=Library+Serialization)
+Please report security vulnerabilities through [JetBrains YouTrack](https://youtrack.jetbrains.com/newIssue?project=KT&summary=&c=Type+Security+Problem&c=Affected+versions+Not+applicable&c=Subsystems+Kotlinx+Libraries&c=Planned+for+Not+applicable&c=Available+in+Not+applicable&c=Library+Serialization).
 Select project `Kotlin`, subsystem `Kotlinx libraries`, library `Serialization`, and set the issue type to **Security Problem** to restrict visibility.
 
 Do not disclose security vulnerabilities through public GitHub issues, pull requests, discussions, or other public channels.
