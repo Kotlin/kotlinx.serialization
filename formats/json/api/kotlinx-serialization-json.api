@@ -146,7 +146,6 @@ public final synthetic class kotlinx/serialization/json/JsonClassDiscriminator$I
 }
 
 public final class kotlinx/serialization/json/JsonConfiguration {
-	public fun <init> ()V
 	public final fun getAllowComments ()Z
 	public final fun getAllowSpecialFloatingPointValues ()Z
 	public final fun getAllowStructuredMapKeys ()Z
