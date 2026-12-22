@@ -72,8 +72,8 @@ You can find all the instructions [here](docs/building.md)
 
 ### Updating the public API dump
 
-* Use [Binary Compatibility Validator](https://github.com/Kotlin/binary-compatibility-validator/blob/master/README.md) for updates to public API:
-  * Run `./gradlew apiDump` to update API index files. 
+* Use [Kotlin Gradle plugin ABI validation](https://kotlinlang.org/docs/gradle-binary-compatibility-validation.html) for updates to public API:
+  * Run `./gradlew updateKotlinAbi` to update API index files. 
   * Commit updated API indexes together with other changes.
 
 ## Releases

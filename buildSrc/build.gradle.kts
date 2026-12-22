@@ -41,5 +41,4 @@ dependencies {
     implementation(libs.gradlePlugin.kover)
     implementation(libs.gradlePlugin.dokka)
     implementation(libs.gradlePlugin.animalsniffer)
-    implementation(libs.gradlePlugin.binaryCompatibilityValidator)
 }

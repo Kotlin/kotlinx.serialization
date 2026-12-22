@@ -2,14 +2,11 @@
  * Copyright 2017-2022 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license.
  */
 
-import kotlinx.validation.*
 import org.gradle.kotlin.dsl.withType
-import org.jetbrains.dokka.gradle.*
 import org.jetbrains.kotlin.gradle.plugin.getKotlinPluginVersion
 
 plugins {
     base
-    id("org.jetbrains.kotlinx.binary-compatibility-validator")
     id("org.jetbrains.dokka")
     id("benchmark-conventions")
     id("kover-conventions")
@@ -56,13 +53,10 @@ allprojects {
     }
 }
 
-// == BCV setup ==
-apiValidation {
-    ignoredProjects.addAll(listOf("benchmark",  "kotlinx-serialization", "kotlinx-serialization-json-tests", "proguard-rules-test"))
-    @OptIn(ExperimentalBCVApi::class)
-    klib {
-        enabled = true
-    }
+// == ABI validation setup ==
+subprojects {
+    if (name in unpublishedProjects || name == "kotlinx-serialization-bom") return@subprojects
+    apply(plugin = "abi-validation-conventions")
 }
 
 // == compiler flags setup ==
