@@ -21,6 +21,7 @@ Some examples of trivial cases:
 
 Both bug reports and feature requests are welcome.
 Submit issues [here](https://github.com/Kotlin/kotlinx.serialization/issues).
+Check the [security policy](SECURITY.md) if you found a security vulnerability.
 
 * Search for existing issues to avoid reporting duplicates.
 * When submitting a bug report:
