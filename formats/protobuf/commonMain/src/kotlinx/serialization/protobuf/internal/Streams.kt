@@ -19,7 +19,8 @@ internal class ByteArrayInput(private var array: ByteArray, private val endIndex
     }
 
     fun read(): Int {
-        return if (position < endIndex) array[position++].toInt() and 0xFF else -1
+        ensureEnoughBytes(1)
+        return array[position++].toInt() and 0xFF
     }
 
     fun readExactNBytes(bytesCount: Int): ByteArray {

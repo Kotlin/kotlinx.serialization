@@ -5,6 +5,7 @@
 package kotlinx.serialization.protobuf
 
 import kotlinx.serialization.*
+import kotlinx.serialization.protobuf.internal.*
 import kotlin.test.*
 
 class ProtobufTruncatedInputTest {
@@ -108,5 +109,14 @@ class ProtobufTruncatedInputTest {
         // The nested message is 3 bytes long and its string claims 5 bytes, which are available only in the outer one.
         assertTruncated<NestedString>("0a030a0561100110011001")
         assertEquals(NestedString(StringHolder("a"), 1), ProtoBuf.decodeFromHexString("0a030a01611001"))
+    }
+
+    @Test
+    fun testReadFailsAtTheEndOfInput() {
+        val input = ByteArrayInput(byteArrayOf(1, -1, 3), endIndex = 2)
+        assertEquals(1, input.read())
+        assertEquals(0xFF, input.read())
+        assertFailsWith<SerializationException> { input.read() }
+        assertFailsWith<SerializationException> { ByteArrayInput(byteArrayOf()).read() }
     }
 }
