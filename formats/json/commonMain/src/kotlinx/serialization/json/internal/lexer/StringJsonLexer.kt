@@ -113,20 +113,4 @@ internal open class StringJsonLexer(
     override fun consumeStringChunked(isLenient: Boolean, consumeChunk: (stringChunk: String) -> Unit) {
         (if (isLenient) consumeStringLenient() else consumeString()).chunked(BATCH_SIZE).forEach(consumeChunk)
     }
-
-    override fun peekLeadingMatchingValue(keyToMatch: String, isLenient: Boolean): String? {
-        val positionSnapshot = currentPosition
-        try {
-            if (consumeNextToken() != TC_BEGIN_OBJ) return null // Malformed JSON, bailout
-            val firstKey = peekString(isLenient)
-            if (firstKey != keyToMatch) return null
-            discardPeeked() // consume firstKey
-            if (consumeNextToken() != TC_COLON) return null
-            return peekString(isLenient)
-        } finally {
-            // Restore the position
-            currentPosition = positionSnapshot
-            discardPeeked()
-        }
-    }
 }
