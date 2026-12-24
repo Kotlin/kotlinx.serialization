@@ -40,7 +40,7 @@ internal class ByteArrayInput(private var array: ByteArray, private val endIndex
         position += bytesCount
     }
 
-    fun ensureEnoughBytes(bytesCount: Int) {
+    private fun ensureEnoughBytes(bytesCount: Int) {
         if (bytesCount > availableBytes) {
             throw SerializationException("Unexpected EOF, available $availableBytes bytes, requested: $bytesCount")
         }
