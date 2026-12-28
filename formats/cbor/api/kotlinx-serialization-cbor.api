@@ -150,7 +150,6 @@ public final class kotlinx/serialization/cbor/CborDecoder$DefaultImpls {
 
 public abstract class kotlinx/serialization/cbor/CborElement {
 	public static final field Companion Lkotlinx/serialization/cbor/CborElement$Companion;
-	public synthetic fun <init> ([JILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> ([JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getTags ()Ljava/util/List;
@@ -326,7 +325,6 @@ public final synthetic class kotlinx/serialization/cbor/CborObjectAsArray$Impl :
 
 public abstract class kotlinx/serialization/cbor/CborPrimitive : kotlinx/serialization/cbor/CborElement {
 	public static final field Companion Lkotlinx/serialization/cbor/CborPrimitive$Companion;
-	public synthetic fun <init> ([JILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> ([JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
