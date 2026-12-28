@@ -49,8 +49,6 @@ kotlin {
         wasmtime()
     }
     jvm()
-    @Suppress("DEPRECATION", "DEPRECATION_ERROR")
-    macosX64()
     macosArm64()
     linuxX64()
     mingwX64()

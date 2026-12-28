@@ -5,18 +5,18 @@
 import org.gradle.kotlin.dsl.*
 import org.jetbrains.kotlin.gradle.dsl.*
 
-afterEvaluate {
-    val isMultiplatform = plugins.hasPlugin("kotlin-multiplatform")
+val bomProjectPath = ":kotlinx-serialization-bom"
 
-    if (isMultiplatform) {
-        kotlinExtension.sourceSets.getByName("jvmMain").dependencies {
-            api(project.dependencies.platform(project(bomProjectPath)))
-        }
-    } else {
+pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
+    kotlinExtension.sourceSets.matching { it.name == "jvmMain" }.configureEach {
         dependencies {
-            "api"(platform(project(bomProjectPath)))
+            api(project.dependencies.platform(project(bomProjectPath)))
         }
     }
 }
 
-val bomProjectPath = ":kotlinx-serialization-bom"
+pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
+    dependencies {
+        "api"(platform(project(bomProjectPath)))
+    }
+}

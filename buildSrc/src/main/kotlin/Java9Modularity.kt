@@ -142,7 +142,7 @@ object Java9Modularity {
             source(compileTask.map { it.javaSources })
             source(sourceFile)
             destinationDirectory.set(temporaryDir)
-            multiPlatformEnabled.set(compileTask.get().multiPlatformEnabled)
+            multiPlatformEnabled.set(compileTask.flatMap { it.multiPlatformEnabled })
             compilerOptions {
                 jvmTarget.set(JvmTarget.JVM_9)
                 freeCompilerArgs.set(
@@ -187,12 +187,9 @@ object Java9Modularity {
         source(sourceFile)
         classpath = files()
         destinationDirectory.set(targetDirectory)
-        // use a Java 11 toolchain with release 9 option
-        // because for some OS / architecture combinations
-        // there are no Java 9 builds available
         javaCompiler.set(
             this@registerCompileModuleTask.the<JavaToolchainService>().compilerFor {
-                languageVersion.set(JavaLanguageVersion.of(11))
+                languageVersion.set(JavaLanguageVersion.of(jdkToolchainVersion))
             }
         )
         options.release.set(9)
@@ -207,12 +204,16 @@ object Java9Modularity {
             val compiledClasses = compileTask.flatMap { it.destinationDirectory }
 
             @get:Input
-            val moduleName = sourceFile
-                .readLines()
-                .single { it.contains("module ") }
-                .substringAfter("module ")
-                .substringBefore(' ')
-                .trim()
+            val moduleName: Provider<String> = providers
+                .fileContents(layout.projectDirectory.file(sourceFile.absolutePath))
+                .asText
+                .map { text ->
+                    text.lines()
+                        .single { it.contains("module ") }
+                        .substringAfter("module ")
+                        .substringBefore(' ')
+                        .trim()
+                }
 
             override fun asArguments() = mutableListOf(
                 // Provide the module path to the compiler instead of using a classpath.
@@ -220,7 +221,7 @@ object Java9Modularity {
                 "--module-path",
                 compileClasspath.asPath,
                 "--patch-module",
-                "$moduleName=${compiledClasses.get()}",
+                "${moduleName.get()}=${compiledClasses.get()}",
                 "-Xlint:-requires-transitive-automatic"
             )
         })
