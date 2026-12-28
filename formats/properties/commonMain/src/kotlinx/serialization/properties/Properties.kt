@@ -12,7 +12,13 @@ import kotlinx.serialization.encoding.*
 import kotlinx.serialization.internal.*
 import kotlinx.serialization.modules.*
 
-private const val MAX_SAFE_INTEGER: Double = 9007199254740991.0 // 2^53 - 1
+internal expect fun decodeByteValue(tag: String, value: Any): Byte
+internal expect fun decodeShortValue(tag: String, value: Any): Short
+internal expect fun decodeIntValue(tag: String, value: Any): Int
+internal expect fun decodeLongValue(tag: String, value: Any): Long
+
+internal fun invalidIntegralValue(tag: String, value: Any, type: String): SerializationException =
+    SerializationException("Value '$value' for property '$tag' is not a valid $type")
 
 /**
  * Transforms a [Serializable] class' properties into a single flat [Map] consisting of
@@ -150,48 +156,13 @@ public sealed class Properties(
         override fun structure(descriptor: SerialDescriptor): InAnyMapper =
             InAnyMapper(map, descriptor)
 
-        override fun decodeTaggedByte(tag: String): Byte =
-            decodeTaggedIntegral<Byte>(tag, Byte.MIN_VALUE.toDouble(), Byte.MAX_VALUE.toDouble()).toInt().toByte()
+        override fun decodeTaggedByte(tag: String): Byte = decodeByteValue(tag, decodeTaggedValue(tag))
 
-        override fun decodeTaggedShort(tag: String): Short =
-            decodeTaggedIntegral<Short>(tag, Short.MIN_VALUE.toDouble(), Short.MAX_VALUE.toDouble()).toInt().toShort()
+        override fun decodeTaggedShort(tag: String): Short = decodeShortValue(tag, decodeTaggedValue(tag))
 
-        override fun decodeTaggedInt(tag: String): Int =
-            decodeTaggedIntegral<Int>(tag, Int.MIN_VALUE.toDouble(), Int.MAX_VALUE.toDouble()).toInt()
+        override fun decodeTaggedInt(tag: String): Int = decodeIntValue(tag, decodeTaggedValue(tag))
 
-        override fun decodeTaggedLong(tag: String): Long {
-            val value = decodeTaggedValue(tag)
-            if (value is Long) return value
-
-            // Kotlin/JS represents Float and Double as the same JavaScript Number.
-            // Other targets retain distinct runtime types and must not coerce them to Long.
-            val isFloat = value is Float
-            val isDouble = value is Double
-            if (isFloat && isDouble) {
-                val number = (value as Number).toDouble()
-                if (number.isFinite() && number % 1.0 == 0.0 && number in -MAX_SAFE_INTEGER..MAX_SAFE_INTEGER) {
-                    return number.toLong()
-                }
-            }
-
-            throw invalidIntegralValue(tag, value, "Long")
-        }
-
-        private inline fun <reified T : Number> decodeTaggedIntegral(
-            tag: String,
-            min: Double,
-            max: Double
-        ): Double {
-            val value = decodeTaggedValue(tag)
-            val number = (value as? T)?.toDouble() ?: throw invalidIntegralValue(tag, value, T::class.simpleName!!)
-            if (!number.isFinite() || number % 1.0 != 0.0 || number !in min..max) {
-                throw invalidIntegralValue(tag, value, T::class.simpleName!!)
-            }
-            return number
-        }
-
-        private fun invalidIntegralValue(tag: String, value: Any, type: String): SerializationException =
-            SerializationException("Value '$value' for property '$tag' is not a valid $type")
+        override fun decodeTaggedLong(tag: String): Long = decodeLongValue(tag, decodeTaggedValue(tag))
     }
 
     private inner class InStringMapper(
