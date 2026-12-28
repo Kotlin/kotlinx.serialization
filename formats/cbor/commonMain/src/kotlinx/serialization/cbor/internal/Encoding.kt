@@ -126,8 +126,10 @@ private val Int.simpleValueKindName: String
         else -> "unassigned"
     }
 
-internal fun SerialDescriptor.isCborElementDescriptor(): Boolean =
-    serialName.removeSuffix("?") in cborElementSerialNames
+internal fun SerialDescriptor.isCborElementDescriptor(): Boolean {
+    val name = nonNullOriginal.serialName
+    return name in cborElementSerialNames
+}
 
 private val cborElementSerialNames = setOf(
     "kotlinx.serialization.cbor.CborElement",
@@ -161,5 +163,16 @@ internal fun SerialDescriptor.throwIfCborElementHasIncompatibleAnnotations(index
         throw SerializationException(
             "CborLabel cannot be represented by a CborElement value; model the containing CborMap key directly if numeric labels are required."
         )
+    }
+}
+
+/**
+ * Validates all declared elements of the [SerialDescriptor] at once.
+ *
+ * TODO: once CborElement API is stable (or at least, finalized), move validation to the compiler plugin.
+ */
+internal fun SerialDescriptor.throwIfCborElementHasIncompatibleAnnotations() {
+    for (index in 0 until elementsCount) {
+        throwIfCborElementHasIncompatibleAnnotations(index)
     }
 }

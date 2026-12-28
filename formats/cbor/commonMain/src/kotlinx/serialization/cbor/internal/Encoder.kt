@@ -217,7 +217,6 @@ internal sealed class AbstractCborWriter(
     }
 
     override fun encodeElement(descriptor: SerialDescriptor, index: Int): Boolean {
-        descriptor.throwIfCborElementHasIncompatibleAnnotations(index)
         setRawElementTagPosition(descriptor, index)
         val destination = getDestination()
         encodeByteArrayAsByteString = descriptor.isByteString(index)
@@ -253,6 +252,7 @@ internal class IndefiniteLengthCborWriter(cbor: Cbor, private val output: ByteAr
 ) {
 
     override fun beginStructure(descriptor: SerialDescriptor): CompositeEncoder {
+        descriptor.throwIfCborElementHasIncompatibleAnnotations()
         onDataItemEncoded()
         if (cbor.configuration.encodeObjectTags) descriptor.getObjectTags()?.forEach {
             output.encodeTag(it)
@@ -354,6 +354,7 @@ internal class StructuredCborWriter(cbor: Cbor) : AbstractCborWriter(cbor) {
     fun finalize() = currentElement.finalize()
 
     override fun beginStructure(descriptor: SerialDescriptor): CompositeEncoder {
+        descriptor.throwIfCborElementHasIncompatibleAnnotations()
         onDataItemEncoded()
         val tags = takePendingValueTags() +
             if (cbor.configuration.encodeObjectTags) descriptor.getObjectTags() ?: EMPTY_TAGS
@@ -389,7 +390,6 @@ internal class StructuredCborWriter(cbor: Cbor) : AbstractCborWriter(cbor) {
 
 
     override fun encodeElement(descriptor: SerialDescriptor, index: Int): Boolean {
-        descriptor.throwIfCborElementHasIncompatibleAnnotations(index)
         setRawElementTagPosition(descriptor, index)
         encodeByteArrayAsByteString = descriptor.isByteString(index)
         //TODO check if cborelement and be done
@@ -517,6 +517,7 @@ internal class DefiniteLengthCborWriter(cbor: Cbor, output: ByteArrayOutput) : A
     override fun encodeTagsImpl(tags: ULongArray) = tags.forEach { getDestination().encodeTag(it) }
 
     override fun beginStructure(descriptor: SerialDescriptor): CompositeEncoder {
+        descriptor.throwIfCborElementHasIncompatibleAnnotations()
         onDataItemEncoded()
         val current = Data(ByteArrayOutput(), 0)
         val _ = structureStack.push(current)
