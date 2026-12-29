@@ -12,6 +12,14 @@ import kotlinx.serialization.encoding.*
 import kotlinx.serialization.internal.*
 import kotlinx.serialization.modules.*
 
+internal expect fun decodeByteValue(tag: String, value: Any): Byte
+internal expect fun decodeShortValue(tag: String, value: Any): Short
+internal expect fun decodeIntValue(tag: String, value: Any): Int
+internal expect fun decodeLongValue(tag: String, value: Any): Long
+
+internal fun invalidIntegralValue(tag: String, value: Any, type: String): SerializationException =
+    SerializationException("Value '$value' for property '$tag' is not a valid $type")
+
 /**
  * Transforms a [Serializable] class' properties into a single flat [Map] consisting of
  * string keys and primitive type values, and vice versa.
@@ -147,6 +155,14 @@ public sealed class Properties(
     ) : InMapper<Any>(map, descriptor) {
         override fun structure(descriptor: SerialDescriptor): InAnyMapper =
             InAnyMapper(map, descriptor)
+
+        override fun decodeTaggedByte(tag: String): Byte = decodeByteValue(tag, decodeTaggedValue(tag))
+
+        override fun decodeTaggedShort(tag: String): Short = decodeShortValue(tag, decodeTaggedValue(tag))
+
+        override fun decodeTaggedInt(tag: String): Int = decodeIntValue(tag, decodeTaggedValue(tag))
+
+        override fun decodeTaggedLong(tag: String): Long = decodeLongValue(tag, decodeTaggedValue(tag))
     }
 
     private inner class InStringMapper(
