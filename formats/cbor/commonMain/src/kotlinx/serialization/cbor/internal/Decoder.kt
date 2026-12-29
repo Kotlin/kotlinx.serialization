@@ -701,7 +701,7 @@ private fun Iterable<ByteArray>.flatten(): ByteArray {
 /**
  * Iterator that keeps a reference to the current element and allows peeking at the next element.
  * Works for single elements (where current is directly set to the element) and for collections (where current
- * will be first set after `startMap` or `startArray`
+ * will be first set after `startMap` or `startArray`).
  */
 @UnstableCborElementApi
 internal class PeekingIterator private constructor(
@@ -783,7 +783,7 @@ internal class StructuredCborParser(internal val element: CborElement, private v
         // zip key, value, key, value, ... pairs to mirror byte-layout of CBOR map, so decoding this here works the same
         // as decoding from bytes
         layer = PeekingIterator(map.entries.flatMap { listOf(it.key, it.value) }.listIterator())
-        return map.size//we could just return -1 and let the current layer run out of elements to never run into inconsistencies
+        return map.size //we could just return -1 and let the current layer run out of elements to never run into inconsistencies
         // if we do keep it like this, any inconsistencies serve as a canary for implementation bugs
     }
 
