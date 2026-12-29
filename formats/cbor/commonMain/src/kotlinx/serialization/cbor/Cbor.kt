@@ -320,10 +320,14 @@ public class CborBuilder internal constructor(cbor: Cbor) {
     public var decodeSignedIntegersWithOverflow: Boolean = cbor.configuration.decodeSignedIntegersWithOverflow
 
     /**
-     * Specifies whether an empty map (`0xA0`) decodes as `null` for a nullable value, as kotlinx.serialization has
-     * always done. This is not CBOR-compliant: `{}` and `null` cannot be told apart, and a class whose properties all
-     * have defaults, which is encoded as `{}` unless [encodeDefaults] is set, decodes as `null`. Set it to `false` to
-     * decode only `null` (`0xF6`) as `null`, and an empty map as a map.
+     * Specifies whether an empty map (`0xA0`) decodes as `null` for a nullable value.
+     * This behavior ensures CBOR documents encoded by previous versions of the library are correctly decoded,
+     * but is not CBOR-compliant.
+     *
+     * By default, `true`. Set it to `false` to decode only `null` (`0xF6`) as `null`, and an empty map as a map.
+     *
+     * Unless the value is `false`, `{}` and `null` cannot be told apart, and a class whose properties all
+     * have defaults, which is encoded as `{}` unless [encodeDefaults] is set, decodes as `null`.
      */
     public var decodeEmptyMapAsNull: Boolean = cbor.configuration.decodeEmptyMapAsNull
 
