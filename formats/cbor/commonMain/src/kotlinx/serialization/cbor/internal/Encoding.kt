@@ -82,7 +82,7 @@ internal fun SerialDescriptor.getKeyTags(index: Int): ULongArray? = findAnnotati
 internal fun SerialDescriptor.getCborLabel(index: Int): Long? = findAnnotation<CborLabel>(index)?.label
 
 internal fun SerialDescriptor.hasArrayTag(): Boolean {
-    return annotations.any { it is CborObjectAsArray }
+    return annotations.any { it is CborArray }
 }
 
 internal inline fun <reified A : Annotation> SerialDescriptor.findAnnotation(elementIndex: Int): A? =

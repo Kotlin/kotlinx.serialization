@@ -20,6 +20,13 @@ public final class kotlinx/serialization/cbor/Cbor$Default : kotlinx/serializati
 	public final fun getCoseCompliant ()Lkotlinx/serialization/cbor/Cbor;
 }
 
+public abstract interface annotation class kotlinx/serialization/cbor/CborArray : java/lang/annotation/Annotation {
+}
+
+public final synthetic class kotlinx/serialization/cbor/CborArray$Impl : kotlinx/serialization/cbor/CborArray {
+	public fun <init> ()V
+}
+
 public final class kotlinx/serialization/cbor/CborBoolean : kotlinx/serialization/cbor/CborPrimitive {
 	public static final field Companion Lkotlinx/serialization/cbor/CborBoolean$Companion;
 	public fun <init> (ZLjava/util/List;)V
@@ -314,13 +321,6 @@ public final class kotlinx/serialization/cbor/CborNull : kotlinx/serialization/c
 
 public final class kotlinx/serialization/cbor/CborNull$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
-public abstract interface annotation class kotlinx/serialization/cbor/CborObjectAsArray : java/lang/annotation/Annotation {
-}
-
-public final synthetic class kotlinx/serialization/cbor/CborObjectAsArray$Impl : kotlinx/serialization/cbor/CborObjectAsArray {
-	public fun <init> ()V
 }
 
 public abstract class kotlinx/serialization/cbor/CborPrimitive : kotlinx/serialization/cbor/CborElement {
