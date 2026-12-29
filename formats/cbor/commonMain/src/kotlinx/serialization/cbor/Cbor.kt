@@ -86,12 +86,13 @@ public sealed class Cbor(
 
     override fun <T> decodeFromByteArray(deserializer: DeserializationStrategy<T>, bytes: ByteArray): T {
         val stream = ByteArrayInput(bytes)
-        val reader = CborReader(this, StreamingCborParser(stream, configuration.verifyObjectTags))
+        val parser = StreamingCborParser(stream, configuration.verifyObjectTags)
+        val reader = CborReader(this, parser)
         val result = reader.decodeSerializableValue(deserializer)
-        if (stream.availableBytes > 0) {
-            throw CborDecodingException(
-                "Input contains ${stream.availableBytes} unprocessed bytes left after decoding a value."
-            )
+        // The parser reads one byte ahead, so a byte it holds after the value is unprocessed as well
+        val unprocessed = stream.availableBytes + if (parser.isEof()) 0 else 1
+        if (unprocessed > 0) {
+            throw CborDecodingException("Input contains $unprocessed unprocessed bytes left after decoding a value.")
         }
         return result
     }
