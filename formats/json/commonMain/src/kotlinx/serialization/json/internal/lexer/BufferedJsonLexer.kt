@@ -10,6 +10,8 @@ import kotlin.jvm.*
 internal const val BATCH_SIZE: Int = 16 * 1024
 private const val DEFAULT_THRESHOLD = 128
 
+private object MarkedInputExceedsBuffer : RuntimeException()
+
 /**
  * For some reason this hand-rolled implementation is faster than
  * fun CharArrayView(s: CharArray): CharSequence = java.nio.CharBuffer.wrap(s, 0, length)
@@ -77,11 +79,14 @@ internal open class BufferedJsonLexer(
 
     private fun preload(unprocessedCount: Int) {
         val buffer = source.buffer
-        if (unprocessedCount != 0) {
-            buffer.copyInto(buffer, 0, currentPosition, currentPosition + unprocessedCount)
-        }
-        var filledCount = unprocessedCount
+        val keepFrom = if (markedPosition == -1) currentPosition else markedPosition
+        val keepCount = currentPosition - keepFrom + unprocessedCount
         val sizeTotal = source.length
+        if (keepCount == sizeTotal && markedPosition != -1) throw MarkedInputExceedsBuffer
+        if (keepCount != 0) {
+            buffer.copyInto(buffer, 0, keepFrom, keepFrom + keepCount)
+        }
+        var filledCount = keepCount
         while (filledCount != sizeTotal) {
             val actual = reader.read(buffer, filledCount, sizeTotal - filledCount)
             if (actual == -1) {
@@ -92,15 +97,15 @@ internal open class BufferedJsonLexer(
             }
             filledCount += actual
         }
-        currentPosition = 0
+        currentPosition -= keepFrom
+        if (markedPosition != -1) markedPosition = 0
     }
 
     override fun prefetchOrEof(position: Int): Int {
         if (position < source.length) return position
         currentPosition = position
         ensureHaveChars()
-        if (currentPosition != 0 || source.isEmpty()) return -1 // if something was loaded, then it would be zero.
-        return 0
+        return if (currentPosition < source.length) currentPosition else -1
     }
 
     override fun consumeNextToken(): Byte {
@@ -212,8 +217,15 @@ internal open class BufferedJsonLexer(
         escapedString.appendRange(source.buffer, fromIndex, toIndex)
     }
 
-    // Can be carefully implemented but postponed for now
-    override fun peekLeadingMatchingValue(keyToMatch: String, isLenient: Boolean): String? = null
+    override fun peekLeadingMatchingValue(keyToMatch: String, isLenient: Boolean): String? {
+        val _ = skipWhitespaces() // so that leading whitespace doesn't count against the marked input
+        return try {
+            super.peekLeadingMatchingValue(keyToMatch, isLenient)
+        } catch (_: MarkedInputExceedsBuffer) {
+            escapedString.setLength(0)
+            null
+        }
+    }
 
     fun release() {
         JsonLexerBufferPool.release(buffer)

@@ -12,6 +12,7 @@ import kotlinx.serialization.test.*
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -91,16 +92,16 @@ class JsonJvmStreamsTest {
     @SerialName("Impl")
     data class Impl(val str: String) : Poly
 
-    @Test
-    fun testPolymorphismWhenCrossingBatchSizeNonLeadingKey() {
-        val json = Json { 
-            serializersModule = SerializersModule { 
-                polymorphic(Poly::class) {
-                    subclass(Impl::class, Impl.serializer())
-                }
+    private val json = Json {
+        serializersModule = SerializersModule {
+            polymorphic(Poly::class) {
+                subclass(Impl::class, Impl.serializer())
             }
         }
+    }
 
+    @Test
+    fun testPolymorphismWhenCrossingBatchSizeNonLeadingKey() {
         val longString = "a".repeat(BATCH_SIZE - 5)
         val string = """{"str":"$longString", "type":"Impl"}"""
         val golden = Impl(longString)
@@ -111,19 +112,32 @@ class JsonJvmStreamsTest {
 
     @Test
     fun testPolymorphismWhenCrossingBatchSize() {
-        val json = Json {
-            serializersModule = SerializersModule {
-                polymorphic(Poly::class) {
-                    subclass(Impl::class, Impl.serializer())
-                }
-            }
-        }
-
         val aLotOfWhiteSpaces = " ".repeat(BATCH_SIZE - 5)
         val string = """{$aLotOfWhiteSpaces"type":"Impl", "str":"value"}"""
         val golden = Impl("value")
 
         val deserialized = json.decodeViaStream(serializer<Poly>(), string)
         assertEquals(golden, deserialized as Impl)
+    }
+
+    @Test
+    fun testPolymorphicDiscriminatorPeekedAcrossBatchBoundary() {
+        val element = """{"type":"Impl","str":"value"}"""
+        val golden = Impl("value")
+        for (padding in BATCH_SIZE - element.length - 2..BATCH_SIZE + 2) {
+            val input = " ".repeat(padding) + element
+            assertEquals(golden, json.decodeViaStream(serializer<Poly>(), input), "padding $padding")
+        }
+        val count = BATCH_SIZE / element.length * 3
+        val list = json.decodeViaStream(serializer<List<Poly>>(), (1..count).joinToString(",", "[", "]") { element })
+        assertEquals(List(count) { golden }, list)
+    }
+
+    @Test
+    fun testPolymorphicDiscriminatorLongerThanBuffer() {
+        val longName = "a\tb".repeat(strLen / 3)
+        val input = """{"type":"${longName.replace("\t", "\\t")}","str":"value"}"""
+        val exception = assertFailsWith<SerializationException> { json.decodeViaStream(serializer<Poly>(), input) }
+        assertContains(exception.message!!, "Serializer for subclass '$longName' is not found")
     }
 }
