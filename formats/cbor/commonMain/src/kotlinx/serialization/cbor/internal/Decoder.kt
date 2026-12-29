@@ -762,11 +762,11 @@ internal class StructuredCborParser(internal val element: CborElement, private v
 
     override fun startArray(tags: ULongArray?): Int {
         processTags(tags)
-        if (layer.current !is CborArray) {
+        if (layer.current !is CborList) {
             throw CborDecodingException("Expected array, got ${layer.current::class.simpleName}")
         }
         layerStack += layer
-        val list = layer.current as CborArray
+        val list = layer.current as CborList
         layer = PeekingIterator(list.listIterator())
         return list.size //we could just return -1 and let the current layer run out of elements to never run into inconsistencies
         // if we do keep it like this, any inconsistencies serve as a canary for implementation bugs

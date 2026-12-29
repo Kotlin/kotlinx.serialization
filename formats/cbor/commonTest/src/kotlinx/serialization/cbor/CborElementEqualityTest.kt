@@ -132,12 +132,12 @@ class CborElementEqualityTest {
     }
 
     @Test
-    fun testCborArrayEquality() {
-        val list1 = CborArray(listOf(CborInteger(1u), CborString("test")))
-        val list2 = CborArray(listOf(CborInteger(1u), CborString("test")))
-        val list3 = CborArray(listOf(CborInteger(2u), CborString("test")))
-        val list4 = CborArray(listOf(CborInteger(1u), CborString("test")), 1u)
-        val list5 = CborArray(listOf(CborInteger(1u)))
+    fun testCborListEquality() {
+        val list1 = CborList(listOf(CborInteger(1u), CborString("test")))
+        val list2 = CborList(listOf(CborInteger(1u), CborString("test")))
+        val list3 = CborList(listOf(CborInteger(2u), CborString("test")))
+        val list4 = CborList(listOf(CborInteger(1u), CborString("test")), 1u)
+        val list5 = CborList(listOf(CborInteger(1u)))
 
         assertEquals(list1, list2)
         assertEquals(list1.hashCode(), list2.hashCode())
@@ -208,8 +208,8 @@ class CborElementEqualityTest {
 
     @Test
     fun testEmptyCollectionsEquality() {
-        val emptyList1 = CborArray()
-        val emptyList2 = CborArray()
+        val emptyList1 = CborList()
+        val emptyList2 = CborList()
         val emptyMap1 = CborMap()
         val emptyMap2 = CborMap()
 
@@ -225,7 +225,7 @@ class CborElementEqualityTest {
     fun testNestedStructureEquality() {
         val nested1 = CborMap(
             mapOf(
-                CborString("list") to CborArray(
+                CborString("list") to CborList(
                     listOf(
                         CborInteger(1u),
                         CborMap(mapOf(CborString("inner") to CborNull()))
@@ -235,7 +235,7 @@ class CborElementEqualityTest {
         )
         val nested2 = CborMap(
             mapOf(
-                CborString("list") to CborArray(
+                CborString("list") to CborList(
                     listOf(
                         CborInteger(1u),
                         CborMap(mapOf(CborString("inner") to CborNull()))
@@ -245,7 +245,7 @@ class CborElementEqualityTest {
         )
         val nested3 = CborMap(
             mapOf(
-                CborString("list") to CborArray(
+                CborString("list") to CborList(
                     listOf(
                         CborInteger(2u),
                         CborMap(mapOf(CborString("inner") to CborNull()))
@@ -269,7 +269,7 @@ class CborElementEqualityTest {
             CborBoolean(true),
             CborByteString(byteArrayOf(1, 2, 3)),
             CborNull(),
-            CborArray(listOf(CborInteger(1u))),
+            CborList(listOf(CborInteger(1u))),
             CborMap(mapOf(CborString("key") to CborInteger(1u)))
         )
 
@@ -289,7 +289,7 @@ class CborElementEqualityTest {
             CborBoolean(true) to CborBoolean(true),
             CborByteString(byteArrayOf(1, 2, 3)) to CborByteString(byteArrayOf(1, 2, 3)),
             CborNull() to CborNull(),
-            CborArray(listOf(CborInteger(1u))) to CborArray(listOf(CborInteger(1u))),
+            CborList(listOf(CborInteger(1u))) to CborList(listOf(CborInteger(1u))),
             CborMap(mapOf(CborString("key") to CborInteger(1u))) to CborMap(
                 mapOf(
                     CborString("key") to CborInteger(

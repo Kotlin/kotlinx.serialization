@@ -5,7 +5,7 @@ package kotlinx.serialization.cbor
 import kotlinx.serialization.*
 import kotlin.test.*
 
-class CborArrayTest {
+class CborListTest {
 
     @Test
     fun writeReadVerifyArraySize1() {

@@ -140,7 +140,7 @@ private val cborElementSerialNames = setOf(
     "kotlinx.serialization.cbor.CborBoolean",
     "kotlinx.serialization.cbor.CborByteString",
     "kotlinx.serialization.cbor.CborMap",
-    "kotlinx.serialization.cbor.CborArray",
+    "kotlinx.serialization.cbor.CborList",
     "kotlinx.serialization.cbor.CborFloat",
     "kotlinx.serialization.cbor.CborInteger",
 )
