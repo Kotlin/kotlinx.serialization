@@ -129,7 +129,8 @@ internal class CborTreeReader(
         // RFC 8949, Section 5.6. Reported once the map has been read, so that malformed input is reported as such.
         var duplicateKey: CborElement? = null
         fun put(key: CborElement, value: CborElement) {
-            if (elements.containsKey(key)) duplicateKey = duplicateKey ?: key else elements[key] = value
+            val oldValue = elements.put(key, value)
+            if (oldValue != null) duplicateKey = key
         }
 
         if (size >= 0) {
