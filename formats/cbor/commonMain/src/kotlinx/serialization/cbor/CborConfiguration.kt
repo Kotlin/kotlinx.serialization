@@ -89,13 +89,16 @@ import kotlinx.serialization.*
  * basis. The [alwaysUseByteString] configuration switch allows for globally preferring **major type 2** without needing
  * to annotate every `ByteArray` in a class hierarchy.
  *
- * @param decodeIntegersWithOverflow Specifies whether integers beyond the range of the signed type that reads them wrap
- * around, as kotlinx.serialization has always done: a [Byte], [Short] or [Int] also accepts the range of its unsigned
- * counterpart (`0xC0DE` decodes as the [Short] `-16162`), and a [Long] accepts every 64-bit CBOR integer (`2^64 - 7`
- * decodes as `-7`). Unsigned types decode through their signed counterparts then, as before. Set it to `false` to
- * reject integers beyond the signed range of the type; unsigned types then accept their own range, plus negative values
- * within the range of their signed counterpart, which earlier versions wrote. Either way, an integer map key beyond the
- * [Long] range is an unknown key: it never wraps onto a [CborLabel].
+ * @param decodeSignedIntegersWithOverflow Specifies whether integers beyond the range of the signed type are accepted
+ * by a decoder and wrapped around if the value is within the range for the sibling unsigned type.
+ * By default, the value is `true`, meaning that a decoder reading [Byte], [Short], [Int] and [Long] also accepts
+ * the range of [UByte], [UShort], [UInt] and [ULong] respectively.
+ * For example, when a decoder reads [Short] and the serialized value is `49374` (it is out of [Short] values range),
+ * it reads `-16162` instead of reporting an error. Similarly, if a [Long] value needs to be decoded,
+ * but the serialized value is `2^64 - 7`, `-7` will be returned instead of reporting an error.
+ * Set this property to `false` to reject integers beyond the signed range of the type.
+ * In this mode, negative values are still accepted when decoding unsigned numbers as long as the value fits into
+ * a range of the sibling signed type. Mainly, to accept unsigned values encoded by earlier versions of the library.
  */
 @ExperimentalSerializationApi
 public class CborConfiguration internal constructor(
@@ -110,7 +113,7 @@ public class CborConfiguration internal constructor(
     public val useDefiniteLengthEncoding: Boolean,
     public val preferCborLabelsOverNames: Boolean,
     public val alwaysUseByteString: Boolean,
-    public val decodeIntegersWithOverflow: Boolean,
+    public val decodeSignedIntegersWithOverflow: Boolean,
 ) {
     override fun toString(): String {
         return "CborConfiguration(encodeDefaults=$encodeDefaults, ignoreUnknownKeys=$ignoreUnknownKeys, " +
@@ -118,6 +121,6 @@ public class CborConfiguration internal constructor(
             "verifyKeyTags=$verifyKeyTags, verifyValueTags=$verifyValueTags, verifyObjectTags=$verifyObjectTags, " +
             "useDefiniteLengthEncoding=$useDefiniteLengthEncoding, " +
             "preferCborLabelsOverNames=$preferCborLabelsOverNames, alwaysUseByteString=$alwaysUseByteString, " +
-            "decodeIntegersWithOverflow=$decodeIntegersWithOverflow)"
+            "decodeSignedIntegersWithOverflow=$decodeSignedIntegersWithOverflow)"
     }
 }

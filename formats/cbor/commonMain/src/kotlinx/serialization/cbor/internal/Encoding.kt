@@ -176,3 +176,10 @@ internal fun SerialDescriptor.throwIfCborElementHasIncompatibleAnnotations() {
         throwIfCborElementHasIncompatibleAnnotations(index)
     }
 }
+
+/**
+ * Converts an absolute value of a negative CBOR integer argument to a negative [Long],
+ * which is effectively `-1 - this`.
+ */
+@Suppress("NOTHING_TO_INLINE")
+internal inline fun Long.fromCborNegativeArgument(): Long = -1 - this

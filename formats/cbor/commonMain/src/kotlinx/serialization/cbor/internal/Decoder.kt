@@ -146,7 +146,7 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
 
     override fun decodeBoolean() = parser.nextBoolean(tags)
 
-    private val decodeIntegersWithOverflow: Boolean get() = cbor.configuration.decodeIntegersWithOverflow
+    private val decodeIntegersWithOverflow: Boolean get() = cbor.configuration.decodeSignedIntegersWithOverflow
 
     private fun nextNumber(): Long =
         if (decodeIntegersWithOverflow) parser.nextNumberWithOverflow(tags) else parser.nextNumber(tags)
@@ -186,6 +186,7 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
 
     // Without decodeIntegersWithOverflow, unsigned types decode through decodeInline, so that only they accept the
     // unsigned range. With it, they decode through their signed counterparts, which accept it anyway, as before.
+    // TODO: avoid UnsignedNumberDecoder allocation, similar to how it was done on the encoder side.
     override fun decodeInline(descriptor: SerialDescriptor): Decoder =
         if (descriptor.isUnsignedNumber && !decodeIntegersWithOverflow) UnsignedNumberDecoder(this)
         else super.decodeInline(descriptor)
@@ -423,7 +424,7 @@ internal class StreamingCborParser(private val input: ByteArrayInput, private va
         val argument = readIntegerArgument()
         readByte()
         // an argument beyond Long.MAX_VALUE wraps
-        return if (negative) -1 - argument else argument
+        return if (negative) argument.fromCborNegativeArgument() else argument
     }
 
     // Reads a value encoded using rules for the major type 0 (a.k.a. unsigned integers)
@@ -449,18 +450,20 @@ internal class StreamingCborParser(private val input: ByteArrayInput, private va
         val negative = (peekCurByteOrFail() and MAJOR_TYPE_MASK) == HEADER_NEGATIVE
         val argument = readIntegerArgument()
         // an argument beyond Long.MAX_VALUE (a negative Long) puts the value outside the Long range
-        if (argument < 0) throw CborDecodingException(
-            "Decoded number ${integerToString(negative, argument.toULong())} is not within the range for type Long " +
-                "([${Long.MIN_VALUE}..${Long.MAX_VALUE}])"
-        )
-        return if (negative) -1 - argument else argument
+        if (argument < 0) {
+            throw CborDecodingException(
+                "Decoded number ${integerToString(negative, argument.toULong())} is not within the range for type Long " +
+                    "([${Long.MIN_VALUE}..${Long.MAX_VALUE}])"
+            )
+        }
+        return if (negative) argument.fromCborNegativeArgument() else argument
     }
 
     /** Like [readNumber], but returns `null` for a value outside the [Long] range. */
     private fun readNumberOrNull(): Long? {
         val negative = (peekCurByteOrFail() and MAJOR_TYPE_MASK) == HEADER_NEGATIVE
         val argument = readIntegerArgument()
-        return if (argument < 0) null else if (negative) -1 - argument else argument
+        return if (argument < 0) null else if (negative) argument.fromCborNegativeArgument() else argument
     }
 
     /** The argument of an unsigned or negative integer, as the bits of a [ULong]. */
@@ -474,7 +477,7 @@ internal class StreamingCborParser(private val input: ByteArrayInput, private va
     }
 
     /** Whether the current item is an unsigned integer (major type 0). Tags must have been processed. */
-    internal fun isUnsignedInteger(): Boolean = (peekCurByteOrFail() and MAJOR_TYPE_MASK) == HEADER_POSITIVE
+    internal fun isAtUnsignedInteger(): Boolean = (peekCurByteOrFail() and MAJOR_TYPE_MASK) == HEADER_POSITIVE
 
     private fun ByteArrayInput.readExact(bytes: Int): Long {
         val arr = readExactNBytes(bytes)
@@ -846,10 +849,8 @@ internal class StructuredCborParser(internal val element: CborElement, private v
 
     override fun nextNumber(tags: ULongArray?): Long {
         processTags(tags)
-        if (layer.current !is CborInteger) {
-            throw CborDecodingException("Expected number, got ${layer.current::class.simpleName}")
-        }
-        val integer = layer.current as CborInteger
+        val integer = layer.current as? CborInteger
+            ?: throw CborDecodingException("Expected number, got ${layer.current::class.simpleName}")
         return integer.longOrNull ?: throw CborDecodingException(
             "Decoded number ${integerToString(!integer.isPositive, integer.argument)} is not within the range " +
                 "for type Long ([${Long.MIN_VALUE}..${Long.MAX_VALUE}])"
@@ -862,7 +863,7 @@ internal class StructuredCborParser(internal val element: CborElement, private v
             ?: throw CborDecodingException("Expected number, got ${layer.current::class.simpleName}")
         // an argument beyond Long.MAX_VALUE wraps
         val argument = integer.argument.toLong()
-        return if (integer.isPositive) argument else -1 - argument
+        return if (integer.isPositive) argument else argument.fromCborNegativeArgument()
     }
 
     override fun nextString(tags: ULongArray?): String {

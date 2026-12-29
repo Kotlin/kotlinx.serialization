@@ -1,7 +1,7 @@
 /*
  * Copyright 2017-2026 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license.
  */
-@file:OptIn(UnstableCborElementApi::class, ExperimentalSerializationApi::class)
+@file:OptIn(UnstableCborElementApi::class)
 
 package kotlinx.serialization.cbor
 
@@ -12,15 +12,15 @@ import kotlin.test.*
 // Integers beyond the range of the signed type that reads them wrap around, unless decodeIntegersWithOverflow is off.
 class CborIntegerRangeTest {
 
-    private val cbor = Cbor { decodeIntegersWithOverflow = false }
+    private val nonOverflowingCbor = Cbor { decodeSignedIntegersWithOverflow = false }
 
     /** Decodes [hex] directly, and through a [CborElement], so that both parsers are covered. */
-    private inline fun <reified T> decodeBothWays(hex: String, cbor: Cbor = this.cbor): List<T> = listOf(
+    private inline fun <reified T> decodeBothWays(hex: String, cbor: Cbor = this.nonOverflowingCbor): List<T> = listOf(
         cbor.decodeFromHexString<T>(hex),
         cbor.decodeFromCborElement<T>(cbor.decodeFromHexString<CborElement>(hex)),
     )
 
-    private inline fun <reified T> assertRejectedBothWays(hex: String, cbor: Cbor = this.cbor) {
+    private inline fun <reified T> assertRejectedBothWays(hex: String, cbor: Cbor = this.nonOverflowingCbor) {
         assertFailsWith<CborDecodingException>("streaming $hex") { cbor.decodeFromHexString<T>(hex) }
         val element = cbor.decodeFromHexString<CborElement>(hex)
         assertFailsWith<CborDecodingException>("structured $hex") { cbor.decodeFromCborElement<T>(element) }
@@ -28,7 +28,7 @@ class CborIntegerRangeTest {
 
     @Test
     fun testSignedTypesWrapByDefault() {
-        assertTrue(Cbor.configuration.decodeIntegersWithOverflow)
+        assertTrue(Cbor.configuration.decodeSignedIntegersWithOverflow)
         assertEquals(listOf<Byte>(-1, -1), decodeBothWays<Byte>("18ff", Cbor)) // 255
         assertEquals(listOf<Short>(-16162, -16162), decodeBothWays<Short>("19c0de", Cbor)) // 0xC0DE
         assertEquals(listOf(-1, -1), decodeBothWays<Int>("1affffffff", Cbor)) // 2^32 - 1
@@ -55,7 +55,7 @@ class CborIntegerRangeTest {
 
     @Test
     fun testSwitchIsInheritedByBuilder() {
-        assertFalse(Cbor(from = cbor) {}.configuration.decodeIntegersWithOverflow)
+        assertFalse(Cbor(from = nonOverflowingCbor) {}.configuration.decodeSignedIntegersWithOverflow)
     }
 
     @Test
@@ -81,7 +81,7 @@ class CborIntegerRangeTest {
 
     @Test
     fun testOutOfRangeMessageNamesTheEncodedValue() {
-        val message = assertFailsWith<CborDecodingException> { cbor.decodeFromHexString<Long>("1bfffffffffffffff9") }
+        val message = assertFailsWith<CborDecodingException> { nonOverflowingCbor.decodeFromHexString<Long>("1bfffffffffffffff9") }
             .message
         assertEquals(
             "Decoded number 18446744073709551609 is not within the range for type Long " +
@@ -96,7 +96,7 @@ class CborIntegerRangeTest {
         class Holder(val value: Long)
 
         // {"value": 2^64 - 7}
-        assertFailsWith<CborDecodingException> { cbor.decodeFromHexString<Holder>("a16576616c75651bfffffffffffffff9") }
+        assertFailsWith<CborDecodingException> { nonOverflowingCbor.decodeFromHexString<Holder>("a16576616c75651bfffffffffffffff9") }
     }
 
     @Test
@@ -130,7 +130,7 @@ class CborIntegerRangeTest {
 
         // {2^64 - 7: 1}: the key formerly wrapped to -7 and matched the label. Keys never wrap, whatever the switch.
         val hex = "a11bfffffffffffffff901"
-        for (format in listOf(cbor, Cbor)) {
+        for (format in listOf(nonOverflowingCbor, Cbor)) {
             assertFailsWith<CborDecodingException> { format.decodeFromHexString<Labelled>(hex) }
             val lenient = Cbor(from = format) { ignoreUnknownKeys = true }
             assertEquals(0, lenient.decodeFromHexString<Labelled>(hex).value)

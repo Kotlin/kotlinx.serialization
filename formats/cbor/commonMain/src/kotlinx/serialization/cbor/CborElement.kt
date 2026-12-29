@@ -166,6 +166,7 @@ internal val CborInteger.argument: ULong
     get() = if (isPositive) absoluteValue else absoluteValue - 1uL
 
 /** The decimal value of an integer with this sign and CBOR head [argument], over the whole range `-2^64..2^64-1`. */
+@SuppressAnimalSniffer // Long.toUnsignedString(long)
 internal fun integerToString(negative: Boolean, argument: ULong): String = when {
     !negative -> argument.toString()
     argument == ULong.MAX_VALUE -> "-18446744073709551616"

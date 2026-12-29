@@ -660,7 +660,7 @@ private fun encodeToByteArray(value: ULong, bytes: Int, tag: Byte): ByteArray {
 }
 
 private fun composeNegative(value: Long): ByteArray {
-    val aVal = if (value == Long.MIN_VALUE) Long.MAX_VALUE else -1 - value
+    val aVal = if (value == Long.MIN_VALUE) Long.MAX_VALUE else value.fromCborNegativeArgument()
     val data = composePositive(aVal.toULong())
     data[0] = data[0] or HEADER_NEGATIVE.toByte()
     return data

@@ -1,11 +1,10 @@
 /*
  * Copyright 2017-2026 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license.
  */
-@file:OptIn(ExperimentalSerializationApi::class, ExperimentalUnsignedTypes::class)
+@file:OptIn(ExperimentalUnsignedTypes::class)
 
 package kotlinx.serialization.cbor.internal
 
-import kotlinx.serialization.*
 import kotlinx.serialization.cbor.*
 import kotlinx.serialization.encoding.*
 
@@ -36,15 +35,19 @@ internal class UnsignedNumberDecoder(private val delegate: CborReader) : Decoder
      * The next integer as the bits of a [Long]: an unsigned integer up to [unsignedMax], or a negative integer down to
      * [signedMin].
      */
+    @SuppressAnimalSniffer // Long.compareUnsigned(long, long)
     private fun nextWithinRange(signedMin: Long, unsignedMax: ULong, type: String): Long {
-        val (negative, argument) = nextInteger()
-        val inRange = if (negative) argument < 0x8000_0000_0000_0000uL && -1 - argument.toLong() >= signedMin
-        else argument <= unsignedMax
+        val [negative, argument] = nextInteger()
+        val inRange = if (negative) {
+            argument < 0x8000_0000_0000_0000uL && argument.toLong().fromCborNegativeArgument() >= signedMin
+        } else {
+            argument <= unsignedMax
+        }
         if (!inRange) throw CborDecodingException(
             "Decoded number ${integerToString(negative, argument)} is not within the range for type $type " +
                 "([$signedMin..${(unsignedMax shr 1)}]), nor it is within the range for U$type ([0..$unsignedMax])"
         )
-        return if (negative) -1 - argument.toLong() else argument.toLong()
+        return if (negative) argument.toLong().fromCborNegativeArgument() else argument.toLong()
     }
 
     /** The next integer's sign and CBOR head argument. */
@@ -59,9 +62,9 @@ internal class UnsignedNumberDecoder(private val delegate: CborReader) : Decoder
 
         is StreamingCborParser -> {
             parser.processTags(delegate.tags)
-            if (parser.isUnsignedInteger()) false to parser.nextULong(null)
+            if (parser.isAtUnsignedInteger()) false to parser.nextULong(null)
             // a negative integer within the Long range; anything else fails with the parser's own message
-            else true to (-1 - parser.nextNumber(null)).toULong()
+            else true to parser.nextNumber(null).fromCborNegativeArgument().toULong()
         }
     }
 }
