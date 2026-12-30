@@ -712,13 +712,20 @@ class CborDecoderTest {
         checkDecodingException<String>("7B7FFFFFFFFFFFFFFF010203", "length for string is too large")
 
         // Definite-length maps and arrays not closed with enough items:
-        checkDecodingException<IntArray>("81", longEOF)
-        checkDecodingException<Array<Array<Array<Array<Array<Array<Array<Array<Array<Int>>>>>>>>>>("818181818181818181", longEOF)
-        checkDecodingException<IntArray>("8200", longEOF)
-        checkDecodingException<Map<Int, Int>>("A1", longEOF)
-        checkDecodingException<Map<Int, Int>>("A20102", longEOF)
-        checkDecodingException<Map<Int, Int>>("A100", longEOF)
-        checkDecodingException<Map<Int, Int>>("A2000000", longEOF)
+        checkDecodingException<IntArray>("81",
+            "Unexpected EOF, available 0 bytes, but at least 1 are needed to decode the array.")
+        checkDecodingException<Array<Array<Array<Array<Array<Array<Array<Array<Array<Int>>>>>>>>>>("818181818181818181",
+            "Unexpected EOF, available 0 bytes, but at least 1 are needed to decode the array.")
+        checkDecodingException<IntArray>("8200",
+            "Unexpected EOF, available 1 bytes, but at least 2 are needed to decode the array.")
+        checkDecodingException<Map<Int, Int>>("A1",
+            "Unexpected EOF, available 0 bytes, but at least 2 are needed to decode the map.")
+        checkDecodingException<Map<Int, Int>>("A20102",
+            "Unexpected EOF, available 2 bytes, but at least 4 are needed to decode the map.")
+        checkDecodingException<Map<Int, Int>>("A100",
+            "Unexpected EOF, available 1 bytes, but at least 2 are needed to decode the map.")
+        checkDecodingException<Map<Int, Int>>("A2000000",
+            "Unexpected EOF, available 3 bytes, but at least 4 are needed to decode the map.")
 
         // Tag number not followed by tag content
         checkDecodingException<Long>("C0", longEOF)
@@ -781,6 +788,52 @@ class CborDecoderTest {
         //    65       # text(5), but the input has no value bytes
         assertFailsWith<SerializationException> {
             ignoreUnknownKeys.decodeFromHexString(NullableByteStringDefaultNull.serializer(), "a1617865")
+        }
+    }
+
+    @Test
+    fun testFailFastOnTruncatedDLEMap() {
+        // B8 64    # map(100)
+        //   01    # unsigned(1)
+        //   01    # unsigned(1)
+        //   02    # unsigned(2)
+        //   02    # unsigned(2)
+        // <truncated>
+        val truncatedDefiniteLengthMap = "B86401010202"
+        assertFailsWithMessage<SerializationException>(
+            "Unexpected EOF, available 4 bytes, but at least 200 are needed to decode the map."
+        ) {
+            Cbor.decodeFromHexString<Map<Int, Int>>(truncatedDefiniteLengthMap)
+        }
+    }
+
+    @Test
+    fun testFailFastOnTruncatedDLEList() {
+        // 98 64    # array(100)
+        //   01    # unsigned(1)
+        //   02    # unsigned(2)
+        //   03    # unsigned(3)
+        // <truncated>
+        val truncatedDefiniteLengthList = "9864010203"
+        assertFailsWithMessage<SerializationException>(
+            "Unexpected EOF, available 3 bytes, but at least 100 are needed to decode the array."
+        ) {
+            Cbor.decodeFromHexString<IntArray>(truncatedDefiniteLengthList)
+        }
+    }
+
+    @Test
+    fun testFailFastOnTruncatedDLEClass() {
+        // A9                         # map(9)
+        //   62                      # text(2)
+        //      737472               # "st"
+        //   64                      # text(4)
+        //      74657374             # "test"
+        // <truncated>
+        assertFailsWithMessage<SerializationException>(
+            "Unexpected EOF, available 8 bytes, but at least 18 are needed to decode the map."
+        ) {
+            Cbor.decodeFromHexString(TypesUmbrella.serializer(), "A96273746474657374")
         }
     }
 }

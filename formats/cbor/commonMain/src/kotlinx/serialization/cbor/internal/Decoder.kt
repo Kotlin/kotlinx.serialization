@@ -246,6 +246,9 @@ internal class CborParser(private val input: ByteArrayInput, private val verifyO
         val sizeLimit = if (majorType == HEADER_MAP) Int.MAX_VALUE / 2 else Int.MAX_VALUE
         val size = readUnsignedIntegerIgnoringMajorType { "$collectionType length" }
             .asSizedElementLength(majorType, sizeLimit)
+        // Heuristic to bail out of parsing when input is known to be truncated:
+        // if we expect N elements in the stream, there has to be at least N bytes to read.
+        input.ensureHasEnoughBytesForCollection(size * if (majorType == HEADER_MAP) 2L else 1L, collectionType)
         readByte()
         return size
     }
@@ -426,6 +429,15 @@ internal class CborParser(private val input: ByteArrayInput, private val verifyO
     private fun ByteArrayInput.ensureEnoughBytes(bytesCount: Int) {
         if (bytesCount > availableBytes) {
             throw CborDecodingException("Unexpected EOF, available $availableBytes bytes, requested: $bytesCount")
+        }
+    }
+
+    private fun ByteArrayInput.ensureHasEnoughBytesForCollection(expectedSize: Long, collectionType: String) {
+        if (expectedSize > availableBytes) {
+            throw CborDecodingException(
+                "Unexpected EOF, available $availableBytes bytes, " +
+                    "but at least $expectedSize are needed to decode the $collectionType."
+            )
         }
     }
 
