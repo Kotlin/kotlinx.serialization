@@ -610,13 +610,13 @@ class CborElementTest {
     fun testCborElementWithValueTagsFails() {
         val cbor = Cbor { encodeValueTags = true }
         assertFailsWithMessage<SerializationException>(
-            "CBOR tag annotations cannot be applied to CborElement properties; add tags to the CborElement instance directly."
+            "ValueTags on a property whose value is a CborElement need both 'encodeValueTags' and 'verifyValueTags'"
         ) {
             cbor.encodeToByteArray(MixedValueTaggedElement.serializer(), MixedValueTaggedElement(CborBoolean(false)))
         }
 
         assertFailsWithMessage<SerializationException>(
-            "CBOR tag annotations cannot be applied to CborElement properties; add tags to the CborElement instance directly."
+            "ValueTags on a property whose value is a CborElement need both 'encodeValueTags' and 'verifyValueTags'"
         ) {
             cbor.encodeToCborElement(MixedValueTaggedElement.serializer(), MixedValueTaggedElement(CborBoolean(false)))
         }
@@ -642,7 +642,7 @@ class CborElementTest {
     fun testConcreteCborElementWithValueTagsFails() {
         val cbor = Cbor { encodeValueTags = true }
         assertFailsWithMessage<SerializationException>(
-            "CBOR tag annotations cannot be applied to CborElement properties; add tags to the CborElement instance directly."
+            "ValueTags on a property whose value is a CborElement need both 'encodeValueTags' and 'verifyValueTags'"
         ) {
             cbor.encodeToByteArray(MixedValueTaggedInteger.serializer(), MixedValueTaggedInteger(CborInteger(1)))
         }
@@ -652,7 +652,7 @@ class CborElementTest {
     fun testTaggedCborElementPropertyDecodingFails() {
         val hex = cbor.encodeToHexString(CborMap(mapOf(CborString("cborElement") to CborBoolean(false))))
         assertFailsWithMessage<SerializationException>(
-            "CBOR tag annotations cannot be applied to CborElement properties; add tags to the CborElement instance directly."
+            "ValueTags on a property whose value is a CborElement need both 'encodeValueTags' and 'verifyValueTags'"
         ) {
             cbor.decodeFromHexString(MixedValueTaggedElement.serializer(), hex)
         }
@@ -672,7 +672,7 @@ class CborElementTest {
     fun testConcreteCborElementPropertyDecodingFails() {
         val hex = cbor.encodeToHexString(CborMap(mapOf(CborString("cborElement") to CborInteger(1))))
         assertFailsWithMessage<SerializationException>(
-            "CBOR tag annotations cannot be applied to CborElement properties; add tags to the CborElement instance directly."
+            "ValueTags on a property whose value is a CborElement need both 'encodeValueTags' and 'verifyValueTags'"
         ) {
             cbor.decodeFromHexString(MixedValueTaggedInteger.serializer(), hex)
         }
@@ -1064,7 +1064,7 @@ class CborElementTest {
     @Test
     fun testCborLabelDoesNotMakeTaggedCborElementPropertyAllowed() {
         assertFailsWithMessage<SerializationException>(
-            "CBOR tag annotations cannot be applied to CborElement properties; add tags to the CborElement instance directly."
+            "ValueTags on a property whose value is a CborElement need both 'encodeValueTags' and 'verifyValueTags'"
         ) {
             cbor.encodeToByteArray(
                 LabelledValueTaggedElement.serializer(),

@@ -22,6 +22,11 @@ internal sealed interface CborParser {
     fun nextNull(tags: ULongArray? = null): Nothing?
     fun nextBoolean(tags: ULongArray? = null): Boolean
     fun nextNumber(tags: ULongArray? = null): Long
+    /**
+     * Like [nextNumber], but wraps an integer beyond the [Long] range,
+     * see [kotlinx.serialization.cbor.CborConfiguration.decodeSignedIntegersWithOverflow].
+     */
+    fun nextNumberWithOverflow(tags: ULongArray? = null): Long
     fun nextString(tags: ULongArray? = null): String
     fun nextByteString(tags: ULongArray? = null): ByteArray
     fun nextDouble(tags: ULongArray? = null): Double

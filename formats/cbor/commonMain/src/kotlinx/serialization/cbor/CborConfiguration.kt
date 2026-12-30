@@ -89,6 +89,23 @@ import kotlinx.serialization.*
  * basis. The [alwaysUseByteString] configuration switch allows for globally preferring **major type 2** without needing
  * to annotate every `ByteArray` in a class hierarchy.
  *
+ * @param decodeSignedIntegersWithOverflow Specifies whether integers beyond the range of the signed type are accepted
+ * by a decoder and wrapped around if the value is within the range for the sibling unsigned type.
+ * By default, the value is `true`, meaning that a decoder reading [Byte], [Short], [Int] and [Long] also accepts
+ * the range of [UByte], [UShort], [UInt] and [ULong] respectively.
+ * For example, when a decoder reads [Short] and the serialized value is `49374` (it is out of [Short] values range),
+ * it reads `-16162` instead of reporting an error. Similarly, if a [Long] value needs to be decoded,
+ * but the serialized value is `2^64 - 7`, `-7` will be returned instead of reporting an error.
+ * Set this property to `false` to reject integers beyond the signed range of the type.
+ * In this mode, negative values are still accepted when decoding unsigned numbers as long as the value fits into
+ * a range of the sibling signed type. Mainly, to accept unsigned values encoded by earlier versions of the library.
+ *
+ * @param decodeEmptyMapAsNull Specifies whether an empty map (`0xA0`) decodes as `null` for a nullable value.
+ * This behavior ensures CBOR documents encoded by previous versions of the library are correctly decoded,
+ * but is not CBOR-compliant.
+ * By default, `true`. Set it to `false` to decode only `null` (`0xF6`) as `null`, and an empty map as a map.
+ * Unless the value is `false`, `{}` and `null` cannot be told apart, and a class whose properties all
+ * have defaults, which is encoded as `{}` unless [encodeDefaults] is set, decodes as `null`.
  */
 @ExperimentalSerializationApi
 public class CborConfiguration internal constructor(
@@ -103,12 +120,15 @@ public class CborConfiguration internal constructor(
     public val useDefiniteLengthEncoding: Boolean,
     public val preferCborLabelsOverNames: Boolean,
     public val alwaysUseByteString: Boolean,
+    public val decodeSignedIntegersWithOverflow: Boolean,
+    public val decodeEmptyMapAsNull: Boolean,
 ) {
     override fun toString(): String {
         return "CborConfiguration(encodeDefaults=$encodeDefaults, ignoreUnknownKeys=$ignoreUnknownKeys, " +
             "encodeKeyTags=$encodeKeyTags, encodeValueTags=$encodeValueTags, encodeObjectTags=$encodeObjectTags, " +
             "verifyKeyTags=$verifyKeyTags, verifyValueTags=$verifyValueTags, verifyObjectTags=$verifyObjectTags, " +
             "useDefiniteLengthEncoding=$useDefiniteLengthEncoding, " +
-            "preferCborLabelsOverNames=$preferCborLabelsOverNames, alwaysUseByteString=$alwaysUseByteString)"
+            "preferCborLabelsOverNames=$preferCborLabelsOverNames, alwaysUseByteString=$alwaysUseByteString, " +
+            "decodeSignedIntegersWithOverflow=$decodeSignedIntegersWithOverflow, decodeEmptyMapAsNull=$decodeEmptyMapAsNull)"
     }
 }

@@ -17,11 +17,34 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
     CborDecoder {
 
     @UnstableCborElementApi
-    override fun decodeCborElement(): CborElement =
-        when (parser) {
+    override fun decodeCborElement(): CborElement {
+        val element = when (parser) {
             is StreamingCborParser -> CborTreeReader(cbor.configuration, parser).read()
-            is StructuredCborParser -> parser.layer.current
+            // processTags moves to the next element inside a structure, and stays on a single element
+            is StructuredCborParser -> parser.processTags(null).let { parser.layer.current }
         }
+        return element.withoutPropertyValueTags()
+    }
+
+    /**
+     * Removes the current property's [ValueTags] from the front of [this] element's tags: encoding writes them in
+     * front of the element's own tags, so they belong to the property, not to the element. They must be present, and
+     * both [CborConfiguration.encodeValueTags] and [CborConfiguration.verifyValueTags] must be enabled, see
+     * [CborConfiguration.requireValueTagsAroundCborElement].
+     */
+    @OptIn(UnstableCborElementApi::class, UnsafeCborElementApi::class)
+    private fun CborElement.withoutPropertyValueTags(): CborElement {
+        val expected = propertyValueTags ?: return this
+        propertyValueTags = null
+        cbor.configuration.requireValueTagsAroundCborElement()
+        val actual = rawTags
+        if (actual.size < expected.size || expected.indices.any { actual[it] != expected[it] }) {
+            throw CborDecodingException(
+                "CBOR tags ${actual.contentToString()} do not start with specified tags ${expected.contentToString()}"
+            )
+        }
+        return tagged(*actual.copyOfRange(expected.size, actual.size))
+    }
 
 
     protected var size = -1
@@ -32,6 +55,18 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
 
     protected var decodeByteArrayAsByteString = false
     internal var tags: ULongArray? = null
+
+    /** The [ValueTags] of the property being decoded, whether or not they are verified. */
+    private var propertyValueTags: ULongArray? = null
+
+    /** The elements of the class being decoded that a key has named already, see [markDecoded]. */
+    private var decodedElements: BooleanArray? = null
+
+    /**
+     * The first duplicate key found in the map being decoded. It is reported in [endStructure], once the whole map
+     * has been read, so that malformed input (RFC 8949, Appendix F) is reported as such rather than as a duplicate.
+     */
+    protected var duplicateKey: String? = null
 
     protected fun setSize(size: Int) {
         if (size >= 0) {
@@ -46,7 +81,7 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
     protected open fun skipBeginToken(objectTags: ULongArray?) = setSize(parser.startMap(objectTags))
 
     override fun beginStructure(descriptor: SerialDescriptor): CompositeDecoder {
-        descriptor.throwIfCborElementHasIncompatibleAnnotations()
+        descriptor.throwIfCborElementHasIncompatibleAnnotations(cbor.configuration)
         val re = if (descriptor.hasArrayTag()) {
             CborArrayReader(cbor, parser)
         } else when (descriptor.kind) {
@@ -62,6 +97,7 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
     @OptIn(UnstableCborElementApi::class)
     override fun endStructure(descriptor: SerialDescriptor) {
         if (!finiteMode || parser is StructuredCborParser) parser.end()
+        duplicateKey?.let { throw CborDecodingException("Duplicate map key: $it") }
     }
 
     override fun decodeElementIndex(descriptor: SerialDescriptor): Int {
@@ -77,6 +113,7 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
                     parser.skipElement(tags)
                 } else {
                     verifyKeyTags(descriptor, index, tags)
+                    markDecoded(descriptor, index)
                     knownIndex = index
                     break
                 }
@@ -88,11 +125,13 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
             readProperties++
             descriptor.getElementIndexOrThrow(elemName).also { index ->
                 verifyKeyTags(descriptor, index, tags)
+                markDecoded(descriptor, index)
             }
         }
 
         decodeByteArrayAsByteString = descriptor.isByteString(index)
-        tags = if (cbor.configuration.verifyValueTags) descriptor.getValueTags(index) else null
+        propertyValueTags = descriptor.getValueTags(index)
+        tags = if (cbor.configuration.verifyValueTags) propertyValueTags else null
         return index
     }
 
@@ -104,7 +143,8 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
                 ?: throw CborDecodingException("CborLabel unknown: $cborLabel for $descriptor")
         }
         if (elemName == null) {
-            throw CborDecodingException("Expected (tagged) string or number, got nothing for $descriptor")
+            // an integer key beyond the Long range, which no CborLabel can name
+            throw CborDecodingException("CborLabel unknown: integer key out of Long range for $descriptor")
         }
         return elemName to tags
     }
@@ -119,12 +159,9 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
 
     @OptIn(ExperimentalSerializationApi::class)
     override fun <T> decodeSerializableValue(deserializer: DeserializationStrategy<T>): T {
+        // CborElement serializers read the whole item, tags included, through decodeCborElement
         return if (deserializer is CborSerializer) {
-            val collectedTags = parser.processTags(tags) ?: EMPTY_TAGS
-            deserializer.deserialize(this).also { value ->
-                @OptIn(UnsafeCborElementApi::class, UnstableCborElementApi::class)
-                (value as? CborElement)?.rawTags = collectedTags
-            }
+            deserializer.deserialize(this)
         } else if ((decodeByteArrayAsByteString || cbor.configuration.alwaysUseByteString)
             && deserializer.descriptor == ByteArraySerializer().descriptor
         ) {
@@ -145,22 +182,24 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
 
     override fun decodeBoolean() = parser.nextBoolean(tags)
 
-    private fun nextNumberWithinRange(
-        from: Long,
-        to: Long,
-        unsignedUpperBound: Long,
-        type: String,
-    ): Long {
-        val number = parser.nextNumber(tags)
-        if (number !in from..to && number !in 0..unsignedUpperBound) {
-            throw CborDecodingException(buildString {
-                append("Decoded number $number is not within the range for type $type ([$from..$to])")
-                if (unsignedUpperBound >= 0) {
-                    append(", nor it is within the range for U$type ([0..$unsignedUpperBound])")
-                }
-            })
-        }
-        return number
+    private val decodeIntegersWithOverflow: Boolean get() = cbor.configuration.decodeSignedIntegersWithOverflow
+
+    private fun nextNumber(): Long =
+        if (decodeIntegersWithOverflow) parser.nextNumberWithOverflow(tags) else parser.nextNumber(tags)
+
+    /**
+     * The next integer, within [from]..[to]. With [decodeIntegersWithOverflow], the range of the unsigned counterpart,
+     * `0..`[unsignedUpperBound], is accepted as well (none if it is negative), and wraps when the caller converts it.
+     */
+    private fun nextNumberWithinRange(from: Long, to: Long, unsignedUpperBound: Long, type: String): Long {
+        val number = nextNumber()
+        if (number in from..to || (decodeIntegersWithOverflow && number in 0..unsignedUpperBound)) return number
+        throw CborDecodingException(buildString {
+            append("Decoded number $number is not within the range for type $type ([$from..$to])")
+            if (decodeIntegersWithOverflow && unsignedUpperBound >= 0) {
+                append(", nor it is within the range for U$type ([0..$unsignedUpperBound])")
+            }
+        })
     }
 
     override fun decodeByte() = nextNumberWithinRange(
@@ -172,15 +211,21 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
     ).toShort()
 
     override fun decodeChar() = nextNumberWithinRange(
-        Char.MIN_VALUE.code.toLong(), Char.MAX_VALUE.code.toLong(),
-        /* no unsigned type for Char */ -1, "Char"
+        Char.MIN_VALUE.code.toLong(), Char.MAX_VALUE.code.toLong(), /* no unsigned type for Char */ -1, "Char"
     ).toInt().toChar()
 
     override fun decodeInt() = nextNumberWithinRange(
         Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong(), UInt.MAX_VALUE.toLong(), "Int"
     ).toInt()
 
-    override fun decodeLong() = parser.nextNumber(tags)
+    override fun decodeLong() = nextNumber()
+
+    // Without decodeIntegersWithOverflow, unsigned types decode through decodeInline, so that only they accept the
+    // unsigned range. With it, they decode through their signed counterparts, which accept it anyway, as before.
+    // TODO: avoid UnsignedNumberDecoder allocation, similar to how it was done on the encoder side.
+    override fun decodeInline(descriptor: SerialDescriptor): Decoder =
+        if (descriptor.isUnsignedNumber && !decodeIntegersWithOverflow) UnsignedNumberDecoder(this)
+        else super.decodeInline(descriptor)
 
     override fun decodeNull() = parser.nextNull(tags)
 
@@ -188,6 +233,17 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
         enumDescriptor.getElementIndexOrThrow(parser.nextString(tags))
 
     private fun isDone(): Boolean = !finiteMode && parser.isEnd() || (finiteMode && readProperties >= size)
+
+    /**
+     * Rejects a second key for the element at [index]: the same key twice (RFC 8949, Section 5.6), or two keys that
+     * both name it, such as its [CborLabel] and its serial name.
+     */
+    private fun markDecoded(descriptor: SerialDescriptor, index: Int) {
+        val decoded = decodedElements ?: BooleanArray(descriptor.elementsCount).also { decodedElements = it }
+        if (decoded[index] && duplicateKey == null)
+            duplicateKey = "a second key for element '${descriptor.getElementName(index)}' of ${descriptor.serialName}"
+        decoded[index] = true
+    }
 
     private fun verifyKeyTags(descriptor: SerialDescriptor, index: Int, tags: ULongArray?) {
         if (cbor.configuration.verifyKeyTags) {
@@ -202,7 +258,11 @@ internal open class CborReader(override val cbor: Cbor, internal val parser: Cbo
 /**
  * Parses CBOR data items from a CBOR-encoded byte sequence.
  */
-internal class StreamingCborParser(private val input: ByteArrayInput, private val verifyObjectTags: Boolean) : CborParser {
+internal class StreamingCborParser(
+    private val input: ByteArrayInput,
+    private val verifyObjectTags: Boolean,
+    private val decodeEmptyMapAsNull: Boolean,
+) : CborParser {
     private var curByteOrEof: Int = -1
 
     internal val curByte: Int
@@ -231,7 +291,9 @@ internal class StreamingCborParser(private val input: ByteArrayInput, private va
         readByte()
     }
 
-    override fun isNull(): Boolean = with(peekCurByteOrFail()) { this == NULL || this == EMPTY_MAP }
+    // An empty map (0xA0) is null only with decodeEmptyMapAsNull, which is not CBOR-compliant
+    override fun isNull(): Boolean =
+        with(peekCurByteOrFail()) { this == NULL || (decodeEmptyMapAsNull && this == EMPTY_MAP) }
 
     override fun nextNull(tags: ULongArray?): Nothing? {
         processTags(tags)
@@ -240,7 +302,8 @@ internal class StreamingCborParser(private val input: ByteArrayInput, private va
             return null
         }
         throw CborDecodingException(
-            "null value (${NULL.toHexString()}) or empty map (${EMPTY_MAP.toHexString()})",
+            if (decodeEmptyMapAsNull) "null value (${NULL.toHexString()}) or empty map (${EMPTY_MAP.toHexString()})"
+            else "null value (${NULL.toHexString()})",
             peekCurByteOrFail()
         )
     }
@@ -395,7 +458,8 @@ internal class StreamingCborParser(private val input: ByteArrayInput, private va
             readByte()
             Triple(ans, null, collectedTags)
         } else {
-            val res = readNumber()
+            // an integer key beyond the Long range matches no CborLabel, so it is an unknown key
+            val res = readNumberOrNull()
             readByte()
             Triple(null, res, collectedTags)
         }
@@ -406,6 +470,15 @@ internal class StreamingCborParser(private val input: ByteArrayInput, private va
         val res = readNumber()
         readByte()
         return res
+    }
+
+    override fun nextNumberWithOverflow(tags: ULongArray?): Long {
+        processTags(tags)
+        val negative = (peekCurByteOrFail() and MAJOR_TYPE_MASK) == HEADER_NEGATIVE
+        val argument = readIntegerArgument()
+        readByte()
+        // an argument beyond Long.MAX_VALUE wraps
+        return if (negative) argument.fromCborNegativeArgument() else argument
     }
 
     // Reads a value encoded using rules for the major type 0 (a.k.a. unsigned integers)
@@ -428,15 +501,37 @@ internal class StreamingCborParser(private val input: ByteArrayInput, private va
     }
 
     private fun readNumber(): Long {
+        val negative = (peekCurByteOrFail() and MAJOR_TYPE_MASK) == HEADER_NEGATIVE
+        val argument = readIntegerArgument()
+        // an argument beyond Long.MAX_VALUE (a negative Long) puts the value outside the Long range
+        if (argument < 0) {
+            throw CborDecodingException(
+                "Decoded number ${integerToString(negative, argument.toULong())} is not within the range for type Long " +
+                    "([${Long.MIN_VALUE}..${Long.MAX_VALUE}])"
+            )
+        }
+        return if (negative) argument.fromCborNegativeArgument() else argument
+    }
+
+    /** Like [readNumber], but returns `null` for a value outside the [Long] range. */
+    private fun readNumberOrNull(): Long? {
+        val negative = (peekCurByteOrFail() and MAJOR_TYPE_MASK) == HEADER_NEGATIVE
+        val argument = readIntegerArgument()
+        return if (argument < 0) null else if (negative) argument.fromCborNegativeArgument() else argument
+    }
+
+    /** The argument of an unsigned or negative integer, as the bits of a [ULong]. */
+    private fun readIntegerArgument(): Long {
         val headerByte = peekCurByteOrFail()
         val majorType = headerByte and MAJOR_TYPE_MASK
         if (majorType != HEADER_NEGATIVE && majorType != HEADER_POSITIVE) {
             throw CborDecodingException("an unsigned or negative integer", headerByte)
         }
-        val negative = majorType == HEADER_NEGATIVE
-        val unsignedValue = readUnsignedIntegerIgnoringMajorType { majorType.majorTypeName }
-        return if (negative) -(unsignedValue + 1) else unsignedValue
+        return readUnsignedIntegerIgnoringMajorType { majorType.majorTypeName }
     }
+
+    /** Whether the current item is an unsigned integer (major type 0). Tags must have been processed. */
+    internal fun isAtUnsignedInteger(): Boolean = (peekCurByteOrFail() and MAJOR_TYPE_MASK) == HEADER_POSITIVE
 
     private fun ByteArrayInput.readExact(bytes: Int): Long {
         val arr = readExactNBytes(bytes)
@@ -735,8 +830,11 @@ internal class PeekingIterator private constructor(
  * [CborDecoder] can remain largely unchanged.
  */
 @UnstableCborElementApi
-internal class StructuredCborParser(internal val element: CborElement, private val verifyObjectTags: Boolean) :
-    CborParser {
+internal class StructuredCborParser(
+    internal val element: CborElement,
+    private val verifyObjectTags: Boolean,
+    private val decodeEmptyMapAsNull: Boolean,
+) : CborParser {
 
     internal var layer: PeekingIterator = PeekingIterator(element)
         private set
@@ -746,12 +844,12 @@ internal class StructuredCborParser(internal val element: CborElement, private v
 
     // map needs special treatment because keys and values are laid out as a list alternating between key and value to
     // mirror the byte-layout of a cbor map.
+    // An empty map is null only with decodeEmptyMapAsNull, which is not CBOR-compliant
     override fun isNull() =
-        if (layer.isStructure) layer.peek().let {
-            it is CborNull ||
-                /*THIS IS NOT CBOR-COMPLIANT but KxS-proprietary handling of nullable classes*/
-                (it is CborMap && it.isEmpty())
-        } else layer.current is CborNull
+        if (layer.isStructure) layer.peek().let { it is CborNull || (decodeEmptyMapAsNull && it.isEmptyMap()) }
+        else layer.current is CborNull
+
+    private fun CborElement?.isEmptyMap() = this is CborMap && isEmpty()
 
     override fun isEnd() = !layer.hasNext()
 
@@ -790,9 +888,7 @@ internal class StructuredCborParser(internal val element: CborElement, private v
     override fun nextNull(tags: ULongArray?): Nothing? {
         processTags(tags)
         if (layer.current !is CborNull) {
-            /* THIS IS NOT CBOR-COMPLIANT but KxS-proprietary handling of nullable classes*/
-            if (layer.current is CborMap && (layer.current as CborMap).isEmpty())
-                return null
+            if (decodeEmptyMapAsNull && layer.current.isEmptyMap()) return null
             throw CborDecodingException("Expected null, got ${layer.current::class.simpleName}")
         }
         return null
@@ -808,11 +904,21 @@ internal class StructuredCborParser(internal val element: CborElement, private v
 
     override fun nextNumber(tags: ULongArray?): Long {
         processTags(tags)
-        if (layer.current !is CborInteger) {
-            throw CborDecodingException("Expected number, got ${layer.current::class.simpleName}")
-        }
-        // TODO: for compatibility with the regular decoder,
-        return (layer.current as CborInteger).longWithOverflow
+        val integer = layer.current as? CborInteger
+            ?: throw CborDecodingException("Expected number, got ${layer.current::class.simpleName}")
+        return integer.longOrNull ?: throw CborDecodingException(
+            "Decoded number ${integerToString(!integer.isPositive, integer.argument)} is not within the range " +
+                "for type Long ([${Long.MIN_VALUE}..${Long.MAX_VALUE}])"
+        )
+    }
+
+    override fun nextNumberWithOverflow(tags: ULongArray?): Long {
+        processTags(tags)
+        val integer = layer.current as? CborInteger
+            ?: throw CborDecodingException("Expected number, got ${layer.current::class.simpleName}")
+        // an argument beyond Long.MAX_VALUE wraps
+        val argument = integer.argument.toLong()
+        return if (integer.isPositive) argument else argument.fromCborNegativeArgument()
     }
 
     override fun nextString(tags: ULongArray?): String {
@@ -852,11 +958,8 @@ internal class StructuredCborParser(internal val element: CborElement, private v
 
         return when (val key = layer.current) {
             is CborString -> Triple(key.value, null, tags)
-            is CborInteger -> Triple(
-                null,
-                key.longOrNull ?: throw CborDecodingException("$key cannot be represented as Long"),
-                tags
-            )
+            // an integer key beyond the Long range matches no CborLabel, so it is an unknown key
+            is CborInteger -> Triple(null, key.longOrNull, tags)
 
             else -> throw CborDecodingException("Expected string or number key, got ${key::class.simpleName}")
         }
@@ -906,6 +1009,49 @@ internal class StructuredCborParser(internal val element: CborElement, private v
 
 
 private class CborMapReader(cbor: Cbor, decoder: CborParser) : CborArrayReader(cbor, decoder) {
+    /** The keys decoded so far, to reject a key that decodes to the same value twice (RFC 8949, Section 5.6). */
+    private val keys = HashSet<Any?>()
+
+    /** Whether a key is being decoded through [decodeSerializableElement], which records it once it is complete. */
+    private var decodingKeyElement = false
+
+    /** Records [value] if it is a key: keys sit at even indices, values at odd ones. */
+    private fun <T> record(value: T): T {
+        if (!decodingKeyElement && currentIndex % 2 == 0) {
+            // a byte array key compares by content
+            val key = if (value is ByteArray) value.asList() else value
+            if (!keys.add(key) && duplicateKey == null) duplicateKey = key.toString()
+        }
+        return value
+    }
+
+    override fun <T> decodeSerializableElement(
+        descriptor: SerialDescriptor,
+        index: Int,
+        deserializer: DeserializationStrategy<T>,
+        previousValue: T?
+    ): T {
+        if (index % 2 != 0) return super.decodeSerializableElement(descriptor, index, deserializer, previousValue)
+        decodingKeyElement = true
+        val key = try {
+            super.decodeSerializableElement(descriptor, index, deserializer, previousValue)
+        } finally {
+            decodingKeyElement = false
+        }
+        return record(key)
+    }
+
+    // A serializer may also read its keys with the primitive decode*Element functions, which end up here.
+    override fun decodeString() = record(super.decodeString())
+    override fun decodeBoolean() = record(super.decodeBoolean())
+    override fun decodeByte() = record(super.decodeByte())
+    override fun decodeShort() = record(super.decodeShort())
+    override fun decodeChar() = record(super.decodeChar())
+    override fun decodeInt() = record(super.decodeInt())
+    override fun decodeLong() = record(super.decodeLong())
+    override fun decodeFloat() = record(super.decodeFloat())
+    override fun decodeDouble() = record(super.decodeDouble())
+    override fun decodeEnum(enumDescriptor: SerialDescriptor) = record(super.decodeEnum(enumDescriptor))
     override fun skipBeginToken(objectTags: ULongArray?) =
         setSize(parser.startMap(tags?.let { if (objectTags == null) it else ulongArrayOf(*it, *objectTags) }
             ?: objectTags) * 2)
@@ -916,6 +1062,9 @@ private class CborMapReader(cbor: Cbor, decoder: CborParser) : CborArrayReader(c
 
 private open class CborArrayReader(cbor: Cbor, decoder: CborParser) : CborReader(cbor, decoder) {
     private var ind = 0
+
+    /** The index of the element being decoded. */
+    protected val currentIndex: Int get() = ind - 1
 
     override fun skipBeginToken(objectTags: ULongArray?) =
         setSize(parser.startArray(tags?.let { if (objectTags == null) it else ulongArrayOf(*it, *objectTags) }
