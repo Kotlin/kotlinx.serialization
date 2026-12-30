@@ -13,6 +13,7 @@ import kotlinx.serialization.descriptors.*
 internal const val FALSE = 0xf4
 internal const val TRUE = 0xf5
 internal const val NULL = 0xf6
+internal const val UNDEFINED = 0xf7
 internal const val EMPTY_MAP = 0xa0
 
 internal const val NEXT_HALF = 0xf9
@@ -30,11 +31,12 @@ internal const val ADDITIONAL_INFO_MASK: Int = 0b000_11111
 
 internal const val HEADER_BYTE_STRING: Int = 0b010_00000
 internal const val HEADER_STRING: Int = 0b011_00000
-internal const val HEADER_POSITIVE: Byte = 0b000_00000
-internal const val HEADER_NEGATIVE: Byte = 0b001_00000
+internal const val HEADER_POSITIVE: Int = 0b000_00000
+internal const val HEADER_NEGATIVE: Int = 0b001_00000
 internal const val HEADER_ARRAY: Int = 0b100_00000
 internal const val HEADER_MAP: Int = 0b101_00000
 internal const val HEADER_TAG: Int = 0b110_00000
+internal const val HEADER_SIMPLE: Int = 0b111_00000
 internal const val HEADER_FP_AND_SIMPLE: Int = 0b111_00000
 
 /** Value to represent an indefinite length CBOR item within a "length stack". */
@@ -75,18 +77,14 @@ internal val SerialDescriptor.isUnsignedNumber: Boolean
 @OptIn(ExperimentalSerializationApi::class)
 internal fun SerialDescriptor.getValueTags(index: Int): ULongArray? = findAnnotation<ValueTags>(index)?.tags
 
-@OptIn(ExperimentalSerializationApi::class)
 internal fun SerialDescriptor.getKeyTags(index: Int): ULongArray? = findAnnotation<KeyTags>(index)?.tags
 
-@OptIn(ExperimentalSerializationApi::class)
 internal fun SerialDescriptor.getCborLabel(index: Int): Long? = findAnnotation<CborLabel>(index)?.label
 
-@OptIn(ExperimentalSerializationApi::class)
 internal fun SerialDescriptor.hasArrayTag(): Boolean {
-    return annotations.any { it is CborArray }
+    return annotations.any { it is CborObjectAsArray }
 }
 
-@OptIn(ExperimentalSerializationApi::class)
 internal inline fun <reified A : Annotation> SerialDescriptor.findAnnotation(elementIndex: Int): A? =
     getElementAnnotations(elementIndex).firstOrNull { it is A } as A?
 
@@ -103,8 +101,8 @@ internal val Int.majorTypeName: String
         HEADER_ARRAY -> "array"
         HEADER_MAP -> "map"
         HEADER_TAG -> "tag"
-        HEADER_POSITIVE.toInt() -> "unsigned integer"
-        HEADER_NEGATIVE.toInt() -> "negative integer"
+        HEADER_POSITIVE -> "unsigned integer"
+        HEADER_NEGATIVE -> "negative integer"
         HEADER_FP_AND_SIMPLE -> {
             val value = this and ADDITIONAL_INFO_MASK
             "simple value - ${value.simpleValueKindName}"
@@ -127,3 +125,54 @@ private val Int.simpleValueKindName: String
         31 -> "break for indefinite length items"
         else -> "unassigned"
     }
+
+internal fun SerialDescriptor.isCborElementDescriptor(): Boolean {
+    val name = nonNullOriginal.serialName
+    return name in cborElementSerialNames
+}
+
+private val cborElementSerialNames = setOf(
+    "kotlinx.serialization.cbor.CborElement",
+    "kotlinx.serialization.cbor.CborPrimitive",
+    "kotlinx.serialization.cbor.CborNull",
+    "kotlinx.serialization.cbor.CborUndefined",
+    "kotlinx.serialization.cbor.CborString",
+    "kotlinx.serialization.cbor.CborBoolean",
+    "kotlinx.serialization.cbor.CborByteString",
+    "kotlinx.serialization.cbor.CborMap",
+    "kotlinx.serialization.cbor.CborArray",
+    "kotlinx.serialization.cbor.CborFloat",
+    "kotlinx.serialization.cbor.CborInteger",
+)
+
+internal fun SerialDescriptor.throwIfCborElementHasIncompatibleAnnotations(index: Int) {
+    val elementDescriptor = getElementDescriptor(index)
+    if (!elementDescriptor.isCborElementDescriptor()) return
+
+    if (getKeyTags(index) != null) {
+        throw SerializationException(
+            "KeyTags cannot be represented by a CborElement value; model the containing CborMap key directly if tagged keys are required."
+        )
+    }
+    if (getValueTags(index) != null || elementDescriptor.getObjectTags() != null) {
+        throw SerializationException(
+            "CBOR tag annotations cannot be applied to CborElement properties; add tags to the CborElement instance directly."
+        )
+    }
+    if (getCborLabel(index) != null) {
+        throw SerializationException(
+            "CborLabel cannot be represented by a CborElement value; model the containing CborMap key directly if numeric labels are required."
+        )
+    }
+}
+
+/**
+ * Validates all declared elements of the [SerialDescriptor] at once.
+ *
+ * TODO: once CborElement API is stable (or at least, finalized), move validation to the compiler plugin.
+ */
+internal fun SerialDescriptor.throwIfCborElementHasIncompatibleAnnotations() {
+    for (index in 0 until elementsCount) {
+        throwIfCborElementHasIncompatibleAnnotations(index)
+    }
+}

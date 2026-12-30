@@ -19,6 +19,7 @@ class CborIsoTest {
      */
     private val referenceHexString = "a165627974657343666f6f"
 
+    @OptIn(UnstableCborElementApi::class)
     @Test
     fun writeReadVerifyCoseSigned() {
         val cbor = Cbor {
@@ -27,6 +28,11 @@ class CborIsoTest {
         }
         assertEquals(reference, cbor.decodeFromHexString(DataClass.serializer(), referenceHexString))
         assertEquals(referenceHexString, cbor.encodeToHexString(DataClass.serializer(), reference))
+
+        val struct = cbor.encodeToCborElement(DataClass.serializer(), reference)
+        assertEquals(struct, cbor.decodeFromHexString(CborElement.serializer(), referenceHexString))
+        assertEquals(reference, cbor.decodeFromCborElement(DataClass.serializer(), struct))
+        assertEquals(referenceHexString, cbor.encodeToHexString(CborElement.serializer(), struct))
     }
 
     @Serializable
