@@ -5,7 +5,7 @@ package kotlinx.serialization.cbor
 import kotlinx.serialization.*
 import kotlin.test.*
 
-class CborArrayTest {
+class CborListTest {
 
     @Test
     fun writeReadVerifyArraySize1() {
@@ -122,14 +122,14 @@ class CborArrayTest {
         assertEquals(referenceHexString, cbor.encodeToHexString(CborElement.serializer(), struct))
     }
 
-    @CborObjectAsArray
+    @CborArray
     @Serializable
     data class ClassAs1Array(
         @SerialName("alg")
         val alg: Int,
     )
 
-    @CborObjectAsArray
+    @CborArray
     @ObjectTags(8U)
     @Serializable
     data class ClassAs2Array(
@@ -139,7 +139,7 @@ class CborArrayTest {
         val kid: String,
     )
 
-    @CborObjectAsArray
+    @CborArray
     @Serializable
     data class ClassAs4ArrayNullable(
         @SerialName("alg")

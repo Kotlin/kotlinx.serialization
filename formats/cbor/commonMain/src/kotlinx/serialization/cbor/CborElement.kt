@@ -17,7 +17,7 @@ internal val EMPTY_TAGS: ULongArray = ULongArray(0)
 
 /**
  * Class representing single CBOR element.
- * Can be [CborPrimitive], [CborMap] or [CborArray].
+ * Can be [CborPrimitive], [CborMap] or [CborList].
  *
  * [CborElement] encapsulates both its value and tags wrapping it in a serialized CBOR document.
  * As a result, two elements representing the same value but with different tags are considered different.
@@ -538,8 +538,8 @@ public fun CborMap(content: Map<Long, CborElement>, vararg tags: ULong): CborMap
  * traditional methods like [List.get] or [List.size] to obtain CBOR elements.
  */
 @UnstableCborElementApi
-@Serializable(with = CborArraySerializer::class)
-public class CborArray(
+@Serializable(with = CborListSerializer::class)
+public class CborList(
     private val content: List<CborElement>,
     vararg tags: ULong
 ) : CborElement(tags), List<CborElement> by content {
@@ -547,12 +547,12 @@ public class CborArray(
     public constructor(content: List<CborElement>, tags: List<ULong>) : this(content, *(tags.toULongArray()))
 
     public override fun equals(other: Any?): Boolean =
-        other is CborArray && other.content == content && other.rawTags.contentEquals(rawTags)
+        other is CborList && other.content == content && other.rawTags.contentEquals(rawTags)
 
     public override fun hashCode(): Int = content.hashCode() * 31 + rawTags.contentHashCode()
 
     override fun toString(): String {
-        return "CborArray(" +
+        return "CborList(" +
             "tags=${rawTags.joinToString(prefix = "[", postfix = "]")}, " +
             "content=$content" +
             ")"
@@ -560,10 +560,10 @@ public class CborArray(
 }
 
 /**
- * Creates an empty [CborArray] without any tags.
+ * Creates an empty [CborList] without any tags.
  */
 @UnstableCborElementApi
-public fun CborArray(): CborArray = CborArray(emptyList())
+public fun CborList(): CborList = CborList(emptyList())
 
 /**
  * Creates a copy of this [CborElement] with the specified [tags], discarding any existing tags.
@@ -579,7 +579,7 @@ public fun <T : CborElement> T.tagged(vararg tags: ULong): T =
         is CborNull -> CborNull(*tags)
         is CborString -> CborString(value, *tags)
         is CborUndefined -> CborUndefined(*tags)
-        is CborArray -> CborArray(toList(), *tags)
+        is CborList -> CborList(toList(), *tags)
         is CborMap -> CborMap(toMap(), *tags)
     } as T
 
@@ -661,12 +661,12 @@ public fun CborMap.copy(content: Map<Long, CborElement>): CborMap =
     CborMap(content.mapKeys { (k, _) -> CborInteger(k) }, rawTags.copyOf(), null)
 
 /**
- * Creates copy of this [CborArray] with the specified [content], copying all tags.
+ * Creates copy of this [CborList] with the specified [content], copying all tags.
  *
  * To override tags, use [tagged].
  */
 @UnstableCborElementApi
-public fun CborArray.copy(content: List<CborElement>): CborArray = CborArray(content, *(rawTags.copyOf()))
+public fun CborList.copy(content: List<CborElement>): CborList = CborList(content, *(rawTags.copyOf()))
 
 @UnsafeCborElementApi
 @UnstableCborElementApi

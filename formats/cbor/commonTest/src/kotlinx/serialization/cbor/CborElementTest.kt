@@ -43,7 +43,7 @@ class CborElementTest {
     fun testEncodeDecodeRootListViaCborElement() {
         val value = listOf(1, 2, 3)
         val element = cbor.encodeToCborElement(value)
-        assertIs<CborArray>(element)
+        assertIs<CborList>(element)
         assertEquals(value, cbor.decodeFromCborElement<List<Int>>(element))
     }
 
@@ -168,8 +168,8 @@ class CborElementTest {
     }
 
     @Test
-    fun testCborArray() {
-        val listElement = CborArray(
+    fun testCborList() {
+        val listElement = CborList(
             listOf(
                 CborInteger(1u),
                 CborString("two"),
@@ -181,7 +181,7 @@ class CborElementTest {
         val decodedList = cbor.decodeFromByteArray<CborElement>(listBytes)
 
         // Verify the type and size
-        assertIs<CborArray>(decodedList)
+        assertIs<CborList>(decodedList)
         assertEquals(4, decodedList.size)
 
         // Verify individual elements
@@ -245,7 +245,7 @@ class CborElementTest {
         // Create a complex nested structure with maps and lists
         val complexElement = CborMap(
             mapOf(
-                CborString("primitives") to CborArray(
+                CborString("primitives") to CborList(
                     listOf(
                         CborInteger(123u),
                         CborString("text"),
@@ -256,13 +256,13 @@ class CborElementTest {
                 ),
                 CborString("nested") to CborMap(
                     mapOf(
-                        CborString("inner") to CborArray(
+                        CborString("inner") to CborList(
                             listOf(
                                 CborInteger(1u),
                                 CborInteger(2u)
                             )
                         ),
-                        CborString("empty") to CborArray(emptyList())
+                        CborString("empty") to CborList(emptyList())
                     )
                 )
             )
@@ -277,7 +277,7 @@ class CborElementTest {
         // Verify the primitives list
         assertTrue(decodedComplex.containsKey(CborString("primitives")))
         val primitivesValue = decodedComplex[CborString("primitives")]
-        assertIs<CborArray>(primitivesValue)
+        assertIs<CborList>(primitivesValue)
 
         assertEquals(5, primitivesValue.size)
 
@@ -305,7 +305,7 @@ class CborElementTest {
         // Verify the inner list
         assertTrue(nestedValue.containsKey(CborString("inner")))
         val innerValue = nestedValue[CborString("inner")]
-        assertIs<CborArray>(innerValue)
+        assertIs<CborList>(innerValue)
 
         assertEquals(2, innerValue.size)
 
@@ -318,7 +318,7 @@ class CborElementTest {
         // Verify the empty list
         assertTrue(nestedValue.containsKey(CborString("empty")))
         val emptyValue = nestedValue[CborString("empty")]
-        assertIs<CborArray>(emptyValue)
+        assertIs<CborList>(emptyValue)
 
         assertEquals(0, emptyValue.size)
     }
@@ -368,7 +368,7 @@ class CborElementTest {
     fun testDecodeArray() {
         // Test data from CborParserTest.testSkipCollections
         val element = cbor.decodeFromHexString<CborElement>("830118ff1a00010000")
-        assertIs<CborArray>(element)
+        assertIs<CborList>(element)
         assertEquals(3, element.size)
         assertEquals(1uL, (element[0] as CborInteger).absoluteValue)
         assertEquals(255uL, (element[1] as CborInteger).absoluteValue)
@@ -402,7 +402,7 @@ class CborElementTest {
         assertEquals(CborString("Hello world"), element[CborString("b")])
 
         // Check the array
-        val array = element[CborString("c")] as CborArray
+        val array = element[CborString("c")] as CborList
         assertEquals(2, array.size)
         assertEquals(CborString("kotlinx"), array[0])
         assertEquals(CborString("serialization"), array[1])
@@ -717,7 +717,7 @@ class CborElementTest {
                 CborString("positive") to CborInteger(ULong.MAX_VALUE, isPositive = true, tags = ulongArrayOf(2uL)),
                 CborString("negative") to CborInteger(ULong.MAX_VALUE, isPositive = false, tags = ulongArrayOf(3uL)),
                 CborString("bytes") to CborByteString(byteArrayOf(0xca.toByte(), 0xfe.toByte()), 4uL),
-                CborString("array") to CborArray(listOf(CborNull(5uL)), 6uL),
+                CborString("array") to CborList(listOf(CborNull(5uL)), 6uL),
             ),
             7uL
         )
@@ -736,7 +736,7 @@ class CborElementTest {
 
     @Test
     fun testArrayCborElementTagsRespectEncodeValueTags() {
-        val element = CborArray(listOf(CborBoolean(false, 1u)))
+        val element = CborList(listOf(CborBoolean(false, 1u)))
 
         assertEquals("9ff4ff", cbor.encodeToHexString(CborElement.serializer(), element))
         assertEquals(
@@ -853,7 +853,7 @@ class CborElementTest {
             CborString("s", 1u) to CborString("s"),
             CborBoolean(false, 1u) to CborBoolean(false),
             CborByteString(byteArrayOf(1, 2), 1u) to CborByteString(byteArrayOf(1, 2)),
-            CborArray(listOf(CborString("v")), 1u) to CborArray(listOf(CborString("v"))),
+            CborList(listOf(CborString("v")), 1u) to CborList(listOf(CborString("v"))),
             CborMap(mapOf(CborString("k") to CborString("v")), 1u) to
                 CborMap(mapOf(CborString("k") to CborString("v"))),
         )
@@ -883,7 +883,7 @@ class CborElementTest {
             CborByteString(byteArrayOf(3), 1u) to CborByteString(byteArrayOf(3)),
             CborNull(1u) to CborNull(),
             CborUndefined(1u) to CborUndefined(),
-            CborArray(listOf(CborInteger(4)), 1u) to CborArray(listOf(CborInteger(4))),
+            CborList(listOf(CborInteger(4)), 1u) to CborList(listOf(CborInteger(4))),
             CborMap().tagged(1u) to CborMap(),
         )
         val tagged = CborMap(taggedKeys.associate { (key, _) -> key to CborBoolean(true) })
@@ -964,8 +964,8 @@ class CborElementTest {
     fun testGenericSerializableConcreteCborElementSubtypesRespectTagSwitches() {
         val mapBox = GenericBox(CborMap(mapOf(CborString("k", 1u) to CborString("v", 2u)), 3u))
         val mapSerializer = GenericBox.serializer(CborMap.serializer())
-        val arrayBox = GenericBox(CborArray(listOf(CborString("v", 1u)), 2u))
-        val arraySerializer = GenericBox.serializer(CborArray.serializer())
+        val arrayBox = GenericBox(CborList(listOf(CborString("v", 1u)), 2u))
+        val arraySerializer = GenericBox.serializer(CborList.serializer())
         val stringBox = GenericBox(CborString("v", 1u))
         val stringSerializer = GenericBox.serializer(CborString.serializer())
 
@@ -987,7 +987,7 @@ class CborElementTest {
             )
         )
         assertEquals(
-            GenericBox(CborArray(listOf(CborString("v")))),
+            GenericBox(CborList(listOf(CborString("v")))),
             cbor.decodeFromByteArray(arraySerializer, cbor.encodeToByteArray(arraySerializer, arrayBox))
         )
         assertEquals(
@@ -1120,8 +1120,8 @@ class CborElementTest {
         val taggedMap = CborMap(mapOf(CborString("a") to CborInteger(1)), 1uL)
         assertEquals(taggedMap, cbor.decodeFromByteArray<CborMap>(cbor.encodeToByteArray(taggedMap)))
 
-        val taggedList = CborArray(listOf(CborInteger(1)), 2uL)
-        assertEquals(taggedList, cbor.decodeFromByteArray<CborArray>(cbor.encodeToByteArray(taggedList)))
+        val taggedList = CborList(listOf(CborInteger(1)), 2uL)
+        assertEquals(taggedList, cbor.decodeFromByteArray<CborList>(cbor.encodeToByteArray(taggedList)))
 
         val taggedFloat = CborFloat(1.5, 3uL)
         assertEquals(taggedFloat, cbor.decodeFromByteArray<CborFloat>(cbor.encodeToByteArray(taggedFloat)))

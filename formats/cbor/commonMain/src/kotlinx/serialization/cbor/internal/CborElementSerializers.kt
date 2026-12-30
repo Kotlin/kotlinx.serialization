@@ -33,7 +33,7 @@ internal object CborElementSerializer : KSerializer<CborElement>, CborSerializer
             element("CborBoolean", defer { CborBooleanSerializer.descriptor })
             element("CborByteString", defer { CborByteStringSerializer.descriptor })
             element("CborMap", defer { CborMapSerializer.descriptor })
-            element("CborArray", defer { CborArraySerializer.descriptor })
+            element("CborList", defer { CborListSerializer.descriptor })
             element("CborFloat", defer { CborFloatSerializer.descriptor })
             element("CborInteger", defer { CborIntSerializer.descriptor })
         }
@@ -45,7 +45,7 @@ internal object CborElementSerializer : KSerializer<CborElement>, CborSerializer
         when (value) {
             is CborPrimitive -> encoder.encodeSerializableValue(CborPrimitiveSerializer, value)
             is CborMap -> encoder.encodeSerializableValue(CborMapSerializer, value)
-            is CborArray -> encoder.encodeSerializableValue(CborArraySerializer, value)
+            is CborList -> encoder.encodeSerializableValue(CborListSerializer, value)
         }
     }
 
@@ -251,25 +251,25 @@ internal object CborMapSerializer : KSerializer<CborMap>, CborSerializer {
 }
 
 /**
- * Serializer object providing [SerializationStrategy] and [DeserializationStrategy] for [CborArray].
+ * Serializer object providing [SerializationStrategy] and [DeserializationStrategy] for [CborList].
  * It can only be used by with [Cbor] format and its input ([CborDecoder] and [CborEncoder]).
  */
-internal object CborArraySerializer : KSerializer<CborArray>, CborSerializer {
+internal object CborListSerializer : KSerializer<CborList>, CborSerializer {
     override val descriptor: SerialDescriptor =
         SerialDescriptor(
-            serialName = "kotlinx.serialization.cbor.CborArray",
+            serialName = "kotlinx.serialization.cbor.CborList",
             original = ListSerializer(CborElementSerializer).descriptor
         )
 
-    override fun serialize(encoder: Encoder, value: CborArray) {
+    override fun serialize(encoder: Encoder, value: CborList) {
         val cborWriter = encoder.asCborWriter()
         cborWriter.encodeElementTags(value.rawTags)
         ListSerializer(CborElementSerializer).serialize(encoder, value)
     }
 
-    override fun deserialize(decoder: Decoder): CborArray {
+    override fun deserialize(decoder: Decoder): CborList {
         val element = decoder.asCborDecoder().decodeCborElement()
-        if (element !is CborArray) throw CborDecodingException("Unexpected CBOR element, expected CborArray, had ${element::class}")
+        if (element !is CborList) throw CborDecodingException("Unexpected CBOR element, expected CborList, had ${element::class}")
         return element
     }
 }

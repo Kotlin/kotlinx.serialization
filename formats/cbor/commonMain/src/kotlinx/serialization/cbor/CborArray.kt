@@ -11,7 +11,7 @@ import kotlinx.serialization.*
  * Example usage:
  *
  * ```
- * @CborObjectAsArray
+ * @CborArray
  * @Serializable
  * data class DataClass(
  *     val alg: Int,
@@ -36,4 +36,4 @@ import kotlinx.serialization.*
 @SerialInfo
 @Target(AnnotationTarget.CLASS)
 @ExperimentalSerializationApi
-public annotation class CborObjectAsArray
+public annotation class CborArray

@@ -65,27 +65,28 @@ class CborElementSerializerBehaviorTest {
         assertContains(ex.message!!, "This serializer can be used only with Cbor format")
     }
 
+    @OptIn(ExperimentalUnsignedTypes::class)
     @Test
-    fun typedCborArrayDeserializationFailsOnNonListInput() {
+    fun typedCborListDeserializationFailsOnNonListInput() {
         val cbor = Cbor {}
         val bytes = cbor.encodeToByteArray(CborElement.serializer(), CborInteger(1))
         assertFailsWith<CborDecodingException> {
-            cbor.decodeFromByteArray(CborArray.serializer(), bytes)
+            cbor.decodeFromByteArray(CborList.serializer(), bytes)
         }
         assertFailsWith<CborDecodingException> {
-            cbor.decodeFromCborElement(CborArray.serializer(), CborInteger(1))
+            cbor.decodeFromCborElement(CborList.serializer(), CborInteger(1))
         }
     }
 
     @Test
     fun typedCborIntDeserializationFailsOnNonIntInput() {
         val cbor = Cbor {}
-        val bytes = cbor.encodeToByteArray(CborElement.serializer(), CborArray(listOf(CborInteger(1))))
+        val bytes = cbor.encodeToByteArray(CborElement.serializer(), CborList(listOf(CborInteger(1))))
         assertFailsWith<CborDecodingException> {
             cbor.decodeFromByteArray(CborInteger.serializer(), bytes)
         }
         assertFailsWith<CborDecodingException> {
-            cbor.decodeFromCborElement(CborInteger.serializer(), CborArray(listOf(CborInteger(1))))
+            cbor.decodeFromCborElement(CborInteger.serializer(), CborList(listOf(CborInteger(1))))
         }
     }
 

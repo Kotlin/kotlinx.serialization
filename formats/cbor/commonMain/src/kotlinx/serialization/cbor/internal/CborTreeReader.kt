@@ -103,7 +103,7 @@ internal class CborTreeReader(
         return tags.toULongArray()
     }
 
-    private fun readArray(tags: ULongArray): CborArray {
+    private fun readArray(tags: ULongArray): CborList {
         val size = parser.startArray(null)
         val elements = mutableListOf<CborElement>()
 
@@ -120,7 +120,7 @@ internal class CborTreeReader(
             parser.end()
         }
 
-        return CborArray(elements, tags = tags)
+        return CborList(elements, tags = tags)
     }
 
     private fun readMap(tags: ULongArray): CborMap {
