@@ -650,7 +650,7 @@ internal abstract class AbstractJsonLexer(internal val configuration: JsonConfig
         }
         if (hasQuotation) {
             if (!hasChars) fail("EOF")
-            if (source[current] != STRING) fail("Expected closing quotation mark", current)
+            if (current == source.length || source[current] != STRING) fail("Expected closing quotation mark", current)
             ++current
         }
         currentPosition = current
