@@ -118,4 +118,14 @@ class JsonElementDecodingTest : JsonTestBase() {
             println(obj.getValue("a").jsonPrimitive.long)
         }
     }
+
+    @Test
+    fun testUnclosedQuotationInNumericLiteral() {
+        val primitive = JsonPrimitive("\"8")
+        assertNull(primitive.longOrNull)
+        assertNull(primitive.intOrNull)
+        assertFailsWith<NumberFormatException> {
+            primitive.long
+        }
+    }
 }
