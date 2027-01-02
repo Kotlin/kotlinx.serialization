@@ -20,4 +20,11 @@ class ProtobufPrimitivesTest {
         testConversion("string", String.serializer(), "06737472696E67")
         testConversion(Unit, Unit.serializer(), "")
     }
+
+    @Test
+    fun testLargeSignedInt() {
+        testConversion(TestInt(Int.MAX_VALUE), TestInt.serializer(), "08FEFFFFFF0F")
+        testConversion(TestInt(Int.MIN_VALUE), TestInt.serializer(), "08FFFFFFFF0F")
+        testConversion(TestInt(-1), TestInt.serializer(), "0801")
+    }
 }
