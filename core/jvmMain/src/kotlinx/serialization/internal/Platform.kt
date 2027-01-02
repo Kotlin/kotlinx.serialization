@@ -138,7 +138,7 @@ private fun <T : Any> invokeSerializerOnCompanion(companion: Any, vararg args: K
 
 private fun Class<*>.companionOrNull(companionName: String) =
     try {
-        val companion = getDeclaredField(companionName)
+        val companion = declaredFields.firstOrNull { it.name == companionName } ?: return null
         companion.isAccessible = true
         companion.get(null)
     } catch (e: Throwable) {

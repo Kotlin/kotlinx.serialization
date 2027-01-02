@@ -54,5 +54,15 @@ class SerializerJvmSpecificTest {
         assertEquals(holderChildDescriptor(2), serializer<ExplicitAbstract>().descriptor)
     }
 
+    @Serializable
+    object HomeRoute
+
+    @OptIn(InternalSerializationApi::class)
+    @Test
+    fun testObjectClassSerializerLookup() {
+        assertEquals(HomeRoute.serializer(), HomeRoute::class.serializer())
+        assertEquals(HomeRoute.serializer(), HomeRoute::class.serializerOrNull())
+    }
+
     private fun holderChildDescriptor(i: Int) = Holder.serializer().descriptor.getElementDescriptor(i)
 }
