@@ -18,6 +18,8 @@ class ProtobufPrimitiveWrappersTest {
     @Test
     fun testSignedInteger() {
         assertSerializedToBinaryAndRestored(TestInt(-150), TestInt.serializer(), ProtoBuf, hexResultToCheck = "08AB02")
+        assertSerializedToBinaryAndRestored(TestInt(Int.MAX_VALUE), TestInt.serializer(), ProtoBuf, hexResultToCheck = "08FEFFFFFF0F")
+        assertSerializedToBinaryAndRestored(TestInt(Int.MIN_VALUE), TestInt.serializer(), ProtoBuf, hexResultToCheck = "08FFFFFFFF0F")
     }
 
     @Test

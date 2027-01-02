@@ -228,8 +228,9 @@ internal class ByteArrayOutput {
             array[position++] = value.toByte()
             return
         }
-        val length = varIntLength(value.toLong())
-        encodeVarint(value.toLong(), length)
+        val unsignedValue = value.toLong() and 0xFFFF_FFFFL
+        val length = varIntLength(unsignedValue)
+        encodeVarint(unsignedValue, length)
     }
 
     fun encodeVarint64(value: Long) {
